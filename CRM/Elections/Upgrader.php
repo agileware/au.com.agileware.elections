@@ -335,4 +335,14 @@ class CRM_Elections_Upgrader extends CRM_Extension_Upgrader_Base {
     }
   }
 
+  /**
+   * Version 2.3.0: how each position is counted (instant-runoff, which every existing position uses, or the
+   * Senate count for proportional multi-seat positions).
+   */
+  public function upgrade_20140() {
+    Civi::log()->info('Applying update 20140');
+    $this->ensureColumn('civicrm_election_position', 'counting_method', "VARCHAR(32) NOT NULL DEFAULT 'irv'");
+    return TRUE;
+  }
+
 }
