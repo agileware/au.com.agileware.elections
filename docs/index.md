@@ -49,8 +49,14 @@ Follow the stages in order:
 An election moves through fixed stages, each opened by a date: Nominations open, Candidates advertised, Voting open, Results published. Each stage is described, with diagrams for every kind of election, in [Workflows](workflows.md).
 
 ```mermaid
-flowchart LR
-    A["Added<br/>Inactive"] --> B["Activated<br/>Not started"] --> C["Nominations<br/>open"] --> D["Candidates<br/>advertised"] --> E["Voting<br/>open"] --> F["Results<br/>published"] --> G["Hidden"]
+flowchart TD
+    A["Election created<br/>(inactive)"] --> B{"At least one Position added?<br/>Admin activates the election"}
+    B -->|Yes| C["Visible<br/>from Visible Start Date<br/>Election is listed on the website"]
+    C --> D["Nominations<br/>Nomination Start Date to Nomination End Date<br/>People nominate, and second, candidates for each position"]
+    D --> E["Advertise Candidates<br/>Advertise Candidates Date to Voting Start Date<br/>Eligible candidates accept or withdraw their nomination"]
+    E --> F["Voting<br/>Voting Start Date to Voting End Date<br/>Permitted members rank the candidates for each position"]
+    F --> G["Results<br/>from Results Start Date<br/>Results are calculated using each position's counting method and published"]
+    G --> H["Hidden<br/>after Visible End Date<br/>Election is removed from the website, results remain as a historical record"]
 ```
 
-An election which is not activated, or which has no positions, is never shown to end users, whatever its dates. The election's dates and settings are explained in [Add an election](admin_create_election.md).
+An election which is not [activated](admin_activate_election.md), or which has no Positions, is never shown to end users, regardless of these dates. The election's dates and settings are explained in [Add an election](admin_create_election.md).

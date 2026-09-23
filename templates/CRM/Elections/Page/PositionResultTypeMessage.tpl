@@ -19,11 +19,11 @@
 {/if}
 
 {if $position.result_status == $resultStatuses.results_senate}
-    <p>Elected by Senate count (proportional single transferable vote).</p>
+    <p>{ts}Elected by Senate count (proportional single transferable vote).{/ts}</p>
 {/if}
 
 {if $position.result_status == $resultStatuses.results_senate_lot}
-    <p>Elected by Senate count (proportional single transferable vote). A tie was broken by random draw.</p>
+    <p>{ts}Elected by Senate count (proportional single transferable vote). A tie was broken by random draw.{/ts}</p>
 {/if}
 
 {if $position.result_status == $resultStatuses.results_equal_seats}

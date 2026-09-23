@@ -24,6 +24,17 @@ The voting method is a setting of the whole election (**Participation** tab). It
 
 Both methods work with several seats for a position, with write-ins and with every other option below. See [How to vote](user_vote.md) for what the voter sees, and [How to view election results](user_view_results.md) for the result messages.
 
+## Senate count for a position
+
+Each position also has its own **Counting method** (set when you [add](admin_add_position.md) or edit it), which can override the election's voting method:
+
+| | **Instant-runoff (IRV)** (default) | **Senate count (STV)** |
+|---|---|---|
+| How it is counted | As ranked choice above | The proportional single transferable vote count used for the Australian Senate: https://en.wikipedia.org/wiki/Single_transferable_vote. A candidate is elected on reaching a quota of votes; surplus votes and the votes of excluded candidates pass to voters' next preferences |
+| Best when | A single seat, or several seats that need not be proportional | Several seats, where you want the result to reflect the spread of voters' preferences rather than one group sweeping every seat |
+
+See [Results](user_view_results.md) for the result messages the Senate count can show.
+
 ## Getting people onto the ballot
 
 | Option | What it does | Where |
