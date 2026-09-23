@@ -15,7 +15,7 @@ return [
         'api_entity' => 'ElectionPosition',
         'api_params' => [
           'version' => 4,
-          'select' => ['id', 'election_id', 'name', 'position_type:label', 'quantity', 'write_ins_per_seat', 'description', 'sortorder'],
+          'select' => ['id', 'election_id', 'name', 'position_type:label', 'quantity', 'write_ins_per_seat', 'counting_method:label', 'description', 'sortorder'],
           'orderBy' => [],
           'where' => [],
           'groupBy' => [],
@@ -52,6 +52,7 @@ return [
             ['type' => 'field', 'key' => 'position_type:label', 'dataType' => 'String', 'label' => E::ts('Position type'), 'sortable' => FALSE],
             ['type' => 'field', 'key' => 'quantity', 'dataType' => 'Integer', 'label' => E::ts('Seats'), 'sortable' => FALSE, 'editable' => TRUE],
             ['type' => 'field', 'key' => 'write_ins_per_seat', 'dataType' => 'Integer', 'label' => E::ts('Write-ins per seat'), 'sortable' => FALSE, 'editable' => TRUE],
+            ['type' => 'field', 'key' => 'counting_method:label', 'dataType' => 'String', 'label' => E::ts('Counting method'), 'sortable' => FALSE],
             ['type' => 'field', 'key' => 'description', 'dataType' => 'Text', 'label' => E::ts('Description'), 'sortable' => FALSE, 'editable' => TRUE],
             [
               'size' => 'btn-sm',
@@ -95,6 +96,7 @@ return [
             ['type' => 'field', 'key' => 'position_type:label', 'dataType' => 'String', 'label' => E::ts('Position type'), 'sortable' => FALSE],
             ['type' => 'field', 'key' => 'quantity', 'dataType' => 'Integer', 'label' => E::ts('Seats'), 'sortable' => FALSE],
             ['type' => 'field', 'key' => 'write_ins_per_seat', 'dataType' => 'Integer', 'label' => E::ts('Write-ins per seat'), 'sortable' => FALSE],
+            ['type' => 'field', 'key' => 'counting_method:label', 'dataType' => 'String', 'label' => E::ts('Counting method'), 'sortable' => FALSE],
             ['type' => 'field', 'key' => 'description', 'dataType' => 'Text', 'label' => E::ts('Description'), 'sortable' => FALSE],
           ],
           'actions' => FALSE,
