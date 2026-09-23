@@ -12,6 +12,8 @@ class CRM_Elections_BAO_Election extends CRM_Elections_DAO_Election {
   public static $RESULTS_PASSED = 'passed';
   public static $RESULTS_FAILED = 'failed';
   public static $RESULTS_NO_QUORUM = 'noquorum';
+  public static $RESULTS_SENATE = 'senate';
+  public static $RESULTS_SENATE_LOT = 'senatelot';
 
   public static function getResultStatues() {
     return [
@@ -24,6 +26,8 @@ class CRM_Elections_BAO_Election extends CRM_Elections_DAO_Election {
       'results_passed' => self::$RESULTS_PASSED,
       'results_failed' => self::$RESULTS_FAILED,
       'results_no_quorum' => self::$RESULTS_NO_QUORUM,
+      'results_senate' => self::$RESULTS_SENATE,
+      'results_senate_lot' => self::$RESULTS_SENATE_LOT,
     ];
   }
 

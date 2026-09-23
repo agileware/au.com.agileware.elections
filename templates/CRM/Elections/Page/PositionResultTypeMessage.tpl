@@ -18,6 +18,14 @@
     <p>{ts}Not all seats were filled for this position.{/ts}</p>
 {/if}
 
+{if $position.result_status == $resultStatuses.results_senate}
+    <p>Elected by Senate count (proportional single transferable vote).</p>
+{/if}
+
+{if $position.result_status == $resultStatuses.results_senate_lot}
+    <p>Elected by Senate count (proportional single transferable vote). A tie was broken by random draw.</p>
+{/if}
+
 {if $position.result_status == $resultStatuses.results_equal_seats}
     <p>{ts}The number of candidates equals the number of seats, so all of them are elected.{/ts}</p>
 {/if}
