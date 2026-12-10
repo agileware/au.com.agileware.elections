@@ -218,7 +218,7 @@ A label that is not in this table is added here before it is used. Title Case, v
 | Display | **Show candidate photos**, **Show candidate statements**, **Show who nominated each candidate**, **Candidate name format**, and the results page fields below |
 | Emails | **Email people about their nominations**, **Nomination email template** |
 | Privacy | **Anonymise votes** |
-| Position | **Name**, **Description**, **Position type**, **Seats**, **Order on the ballot**, **Write-ins per seat**; questions: **Wording for Yes**, **Wording for No**, **Wording for Abstain**, **Passes when**, **Pass percentage**, **Quorum (% of voters)**, **Resolution text** |
+| Position | **Name**, **Description**, **Position type**, **Seats**, **Counting method**, **Order on the ballot**, **Write-ins per seat**; questions: **Wording for Yes**, **Wording for No**, **Wording for Abstain**, **Passes when**, **Pass percentage**, **Quorum (% of voters)**, **Resolution text** |
 | Add Candidate | **Position**, **Candidate**, **Mark as accepted**, **Statement** |
 | Edit Statement | **Statement**, **Statement link** |
 | Nominate | **Position**, **Nominee**, **Reason for the nomination** |

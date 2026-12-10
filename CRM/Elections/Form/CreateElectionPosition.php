@@ -157,7 +157,7 @@ class CRM_Elections_Form_CreateElectionPosition extends CRM_Elections_Form_Base 
     }
 
     if (!array_key_exists($values['counting_method'], CRM_Elections_BAO_ElectionPosition::getCountingMethods())) {
-      $this->_errors['counting_method'] = 'Counting method is not valid.';
+      $this->_errors['counting_method'] = E::ts('Select a counting method.');
     }
 
     return parent::validate();

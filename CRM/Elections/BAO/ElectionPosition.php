@@ -187,6 +187,7 @@ class CRM_Elections_BAO_ElectionPosition extends CRM_Elections_DAO_ElectionPosit
       'quantity' => $source['quantity'] ?? 1,
       'write_ins_per_seat' => $source['write_ins_per_seat'] ?? 0,
       'position_type' => $source['position_type'] ?? self::TYPE_ELECTION,
+      'counting_method' => $source['counting_method'] ?? self::$COUNTING_IRV,
       'pass_threshold' => $source['pass_threshold'] ?? 50,
       'quorum_percent' => $source['quorum_percent'] ?? NULL,
       'resolution_text' => $source['resolution_text'] ?? NULL,
