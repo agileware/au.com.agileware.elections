@@ -4,6 +4,8 @@ Each election has a **Required nominations** setting, which is the number of peo
 
 If a nomination still needs more people to second it, it is shown with a **Second Nomination** button while nominations are open.
 
+If you made the nomination, or have already seconded it, you see **Waiting for a second** in place of the button. Each person counts once, so you cannot second a nomination you have already made.
+
 1. Go to **Elections**.
 2. Open the election (select **Nominate** on its card, or **View Election**), and find **Nominations for** the position.
 3. Find the nomination that needs a second, and select **Second Nomination**.

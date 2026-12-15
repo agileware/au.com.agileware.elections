@@ -101,6 +101,26 @@ test('the list of elections opens on a personal link and keeps the link on its b
   await context.close();
 });
 
+test('nominations: the person who nominated is told it is waiting for a second, someone else can second it', async ({ browser }) => {
+  reseedCouncil();
+  const ids = councilNominationIds(council().election_id);
+  const nominationBlock = (page: import('@playwright/test').Page) => page.locator('.crm-election-nominated-block.inside', { hasText: 'Nominee 08' }).first().locator('xpath=..');
+
+  // V01 made the only nomination of N08 for President, so there is nothing for them to second.
+  const nominator = await view(browser, 'V01');
+  const own = nominationBlock(nominator.page);
+  await expect(own.locator('.election-chip-waiting').filter({ hasText: 'Waiting for a second' })).toHaveCount(1);
+  await expect(own.getByRole('link', { name: 'Second Nomination' })).toHaveCount(0);
+  await nominator.close();
+
+  // Another voter is still offered the button for the same nomination.
+  const other = await view(browser, 'V12');
+  const theirs = nominationBlock(other.page);
+  await expect(theirs.getByRole('link', { name: 'Second Nomination' })).toHaveAttribute('href', new RegExp(`enid=${ids['President|N08']}`));
+  await expect(theirs.locator('.election-chip-waiting').filter({ hasText: 'Waiting for a second' })).toHaveCount(0);
+  await other.close();
+});
+
 test('candidates: a nominee is asked to respond, everyone else sees the candidates', async ({ browser }) => {
   advanceCouncil('fill-nominations');
   moveToStage('advertise');

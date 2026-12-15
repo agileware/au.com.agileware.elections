@@ -31,7 +31,7 @@ flowchart TD
     N1 --> N1a{"Is the nominee in the Candidate groups,<br/>or the voting groups?"}
     N1a -->|No| N0x
     N1a -->|Yes| N2{"Does the nomination have<br/>Required nominations?"}
-    N2 -->|No| N3["Needs a second<br/>Second Nomination button is shown"]
+    N2 -->|No| N3["Needs a second<br/>Second Nomination button is shown to others,<br/>Waiting for a second to the people who already nominated"]
     N3 -->|"Someone else seconds it"| N2
     N2 -->|Yes| N4["Nominee is an eligible candidate<br/>emailed if emails are on"]
     N4 --> N5{"What does the nominee do<br/>before Voting opens?"}
