@@ -35,7 +35,7 @@ class CRM_Elections_MailerTest extends api_v3_ElectionBaseTestCase {
   }
 
   private function email($fixture, $persona, $address) {
-    civicrm_api3('Email', 'create', ['contact_id' => $fixture->id($persona), 'email' => $address, 'is_primary' => 1, 'location_type_id' => 1]);
+    civicrm_api3('Email', 'create', ['contact_id' => $fixture->id($persona), 'email' => $address, 'is_primary' => 1, 'location_type_id' => CRM_Core_BAO_LocationType::getDefault()->id]);
   }
 
   private function switchEmails(Council $fixture, $on) {
