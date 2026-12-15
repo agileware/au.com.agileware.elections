@@ -17,8 +17,11 @@ The results page is titled "Results for" followed by the election's name, and sh
 - **The number of candidates equals the number of seats**: all of the candidates are elected.
 - **Not all seats were filled for this position**: there were not enough eligible candidates to fill every seat for the position.
 - **There are not enough candidates for this position to generate a result**: no candidates had accepted their nomination for this position.
+- **Everyone nominated for this position has already been elected to an earlier position...**: (elections that limit each person to one position) every candidate for this position had already won an earlier one, so nobody is counted here.
 
-The election summary page, titled "Election Summary for" followed by the election's name, lists for each position who was **Elected**, the **Candidates** and the **Nominations**.
+When an election limits each person to one position (see [Types of elections and options](election_types.md#other-options)), a candidate already elected to an earlier position is named instead of given a rank or a badge, for example "Already elected as President".
+
+The election summary page, titled "Election Summary for" followed by the election's name, lists for each position who was **Elected**, the **Candidates** and the **Nominations**. A candidate already elected to an earlier position is shown as, for example, "Jess Lee (already elected as President)".
 
 ## Questions
 

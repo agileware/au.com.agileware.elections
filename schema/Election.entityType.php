@@ -237,6 +237,15 @@ return [
       'default' => FALSE,
       'usage' => ['export'],
     ],
+    'limit_one_position_per_person' => [
+      'title' => E::ts('Limit One Position Per Person'),
+      'sql_type' => 'boolean',
+      'input_type' => 'CheckBox',
+      'description' => E::ts('Boolean field to set if a person elected to a position is excluded from the count of every position counted after it.'),
+      'add' => '2.3',
+      'default' => FALSE,
+      'usage' => ['export'],
+    ],
     'allow_checksum_access' => [
       'title' => E::ts('Allow Checksum Validated Access'),
       'sql_type' => 'boolean',

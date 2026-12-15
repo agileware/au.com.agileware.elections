@@ -214,7 +214,7 @@ A label that is not in this table is added here before it is used. Title Case, v
 | Edit Election, Details | **Name**, **Description** |
 | Quick set-up | **Election cycle**, **Nominations start on**, **Each phase starts at**, **Each phase ends at**, **Results are published** |
 | Dates | **Visible from**, **Visible until**, **Nominations open**, **Nominations close**, **Candidates advertised from**, **Voting opens**, **Voting closes**, **Results published on** |
-| Participation | **Voting groups**, **Nominating groups**, **Candidate groups**, **Voting method**, **Required nominations**, **Allow people to nominate online**, **Allow people to change their vote**, **Allow people to take part without logging in** |
+| Participation | **Voting groups**, **Nominating groups**, **Candidate groups**, **Voting method**, **Limit each person to one position**, **Required nominations**, **Allow people to nominate online**, **Allow people to change their vote**, **Allow people to take part without logging in** |
 | Display | **Show candidate photos**, **Show candidate statements**, **Show who nominated each candidate**, **Candidate name format**, and the results page fields below |
 | Emails | **Email people about their nominations**, **Nomination email template** |
 | Privacy | **Anonymise votes** |

@@ -14,6 +14,10 @@
     <p>{ts}There are not enough candidates for this position to generate a result.{/ts}</p>
 {/if}
 
+{if $position.result_status == $resultStatuses.results_all_elected_elsewhere}
+    <p>{ts}Everyone nominated for this position has already been elected to an earlier position, so there is no one left to elect.{/ts}</p>
+{/if}
+
 {if $position.result_status == $resultStatuses.results_more_seats}
     <p>{ts}Not all seats were filled for this position.{/ts}</p>
 {/if}

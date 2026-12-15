@@ -89,6 +89,7 @@ class CRM_Elections_Form_CreateElection extends CRM_Elections_Form_Base {
       $defaults['anonymize_votes'] = $election->anonymize_votes;
       $defaults['allow_revote'] = $election->allow_revote;
       $defaults['voting_method'] = CRM_Elections_VotingMethod::normalise($election->voting_method);
+      $defaults['limit_one_position_per_person'] = $election->limit_one_position_per_person;
       $defaults['required_nominations'] = $election->required_nominations;
       $defaults['allowed_groups'] = $election->allowed_groups;
       $defaults['nomination_groups'] = $election->nomination_groups;
@@ -113,6 +114,7 @@ class CRM_Elections_Form_CreateElection extends CRM_Elections_Form_Base {
       $defaults['anonymize_votes'] = 1;
       $defaults['allow_revote'] = 0;
       $defaults['voting_method'] = CRM_Elections_VotingMethod::IRV;
+      $defaults['limit_one_position_per_person'] = 0;
       $defaults['required_nominations'] = 2;
       $defaults['allowed_groups'] = '';
       $defaults['nomination_groups'] = '';
@@ -193,6 +195,8 @@ class CRM_Elections_Form_CreateElection extends CRM_Elections_Form_Base {
     $this->add('advcheckbox', 'anonymize_votes', E::ts('Anonymise votes'));
 
     $this->add('select', 'voting_method', E::ts('Voting method'), CRM_Elections_VotingMethod::getOptions(), TRUE);
+
+    $this->add('advcheckbox', 'limit_one_position_per_person', E::ts('Limit each person to one position'));
 
     $this->add('advcheckbox', 'allow_revote', E::ts('Allow people to change their vote'));
 
@@ -288,6 +292,7 @@ class CRM_Elections_Form_CreateElection extends CRM_Elections_Form_Base {
       'anonymize_votes'             => $values['anonymize_votes'],
       'allow_revote'                => $values['allow_revote'],
       'voting_method'               => $values['voting_method'],
+      'limit_one_position_per_person' => !empty($values['limit_one_position_per_person']) ? 1 : 0,
       'allow_checksum_access'       => $values['allow_checksum_access'],
       'required_nominations'        => $values['required_nominations'],
       'allowed_groups'              => $values['allowed_groups'],

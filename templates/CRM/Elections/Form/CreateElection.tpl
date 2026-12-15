@@ -160,6 +160,14 @@
         </tr>
 
         <tr class="crm-create-election-form-block-results">
+            <td class="label label-select-col">{$form.limit_one_position_per_person.label}</td>
+            <td>
+                {$form.limit_one_position_per_person.html}<br>
+                <span class="description">{ts}Once someone is elected to a position, they are excluded from the count for every position counted after it, in the order set for positions on the ballot.{/ts}</span>
+            </td>
+        </tr>
+
+        <tr class="crm-create-election-form-block-results">
             <td class="label label-select-col">{$form.required_nominations.label}</td>
             <td>
                 {$form.required_nominations.html}<br>

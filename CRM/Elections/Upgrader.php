@@ -322,6 +322,17 @@ class CRM_Elections_Upgrader extends CRM_Extension_Upgrader_Base {
   }
 
   /**
+   * Version 2.3.0: an election can opt in to limiting each person to one position. Once someone is
+   * elected to a position, they are excluded from the count of every position counted after it
+   * (the election's order on the ballot).
+   */
+  public function upgrade_20140() {
+    Civi::log()->info('Applying update 20140');
+    $this->ensureColumn('civicrm_election', 'limit_one_position_per_person', 'TINYINT NULL DEFAULT 0');
+    return TRUE;
+  }
+
+  /**
    * Add a column unless it already exists, so upgrade steps can safely be re-run.
    *
    * @param string $table

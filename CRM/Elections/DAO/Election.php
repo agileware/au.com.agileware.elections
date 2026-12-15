@@ -27,6 +27,7 @@
  * @property string $required_nominations
  * @property bool|string $allow_revote
  * @property string $voting_method
+ * @property bool|string $limit_one_position_per_person
  * @property string $allowed_groups
  * @property bool|string $send_emails
  * @property bool|string $allow_online_nominations

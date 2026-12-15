@@ -35,6 +35,7 @@ class CRM_Elections_UpgraderTest extends \PHPUnit\Framework\TestCase implements 
     $this->upgrader()->upgrade_20110();
     $this->upgrader()->upgrade_20120();
     $this->upgrader()->upgrade_20130();
+    $this->upgrader()->upgrade_20140();
     parent::tearDown();
   }
 
@@ -288,6 +289,21 @@ class CRM_Elections_UpgraderTest extends \PHPUnit\Framework\TestCase implements 
     }
     finally {
       $this->upgrader()->upgrade_20130();
+    }
+  }
+
+  public function testUpgrade20140AddsLimitOnePositionPerPersonOff() {
+    CRM_Core_DAO::executeQuery('ALTER TABLE civicrm_election DROP COLUMN limit_one_position_per_person');
+    try {
+      $this->assertTrue($this->upgrader()->upgrade_20140());
+      $this->assertTrue(CRM_Core_BAO_SchemaHandler::checkIfFieldExists('civicrm_election', 'limit_one_position_per_person'));
+      // Nothing before this step excluded anyone from a later position, so every existing election keeps that behaviour (off).
+      $this->assertEquals('0', $this->columnDefault('civicrm_election', 'limit_one_position_per_person'));
+      $this->assertEquals(0, CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_election WHERE IFNULL(limit_one_position_per_person, 1) <> 0'));
+      $this->assertTrue($this->upgrader()->upgrade_20140(), 'It can run again');
+    }
+    finally {
+      $this->upgrader()->upgrade_20140();
     }
   }
 

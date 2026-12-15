@@ -39,7 +39,7 @@
                 <h3>{ts}Candidates{/ts}</h3>
                 <ul>
                     {foreach from=$position.candidates item=candidate}
-                        <li>{$candidate.$memberdisplayname|escape}</li>
+                        <li>{$candidate.$memberdisplayname|escape}{if $candidate.elected_elsewhere|default:''} {ts 1=$candidate.elected_elsewhere|escape}(already elected as %1){/ts}{/if}</li>
                     {/foreach}
                 </ul>
             </div><!-- ending of election-position-summary-block -->

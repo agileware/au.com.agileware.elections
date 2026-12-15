@@ -1,5 +1,12 @@
 import { test, expect, civiAdminUrl, expectNoPhpOutput } from '../../fixtures/base';
+import { civiApi4 } from '../../fixtures/civi';
+import { createElection, createMembers, nm, removeRunData, removeRunMembers } from '../../fixtures/data';
 import type { Page } from '@playwright/test';
+
+test.afterAll(() => {
+  removeRunData();
+  removeRunMembers();
+});
 
 /**
  * The election create/edit form: sections in tabs, date order checked as the dates change,
@@ -74,7 +81,7 @@ test.describe('election form', () => {
     for (const label of ['Voting groups', 'Nominating groups', 'Candidate groups']) {
       await expect(adminPage.getByRole('textbox', { name: new RegExp(`^${label}\\s*\\*?$`) }), label).toBeVisible();
     }
-    for (const label of ['Voting method', 'Required nominations', 'Allow people to nominate online', 'Allow people to change their vote', 'Allow people to take part without logging in']) {
+    for (const label of ['Voting method', 'Limit each person to one position', 'Required nominations', 'Allow people to nominate online', 'Allow people to change their vote', 'Allow people to take part without logging in']) {
       await expect(adminPage.getByLabel(label), label).toBeVisible();
     }
     // An empty searchable choice shows its placeholder as the value of its search box.
@@ -100,6 +107,18 @@ test.describe('election form', () => {
     await expect(adminPage.getByText('Required nominations must be a whole number of 1 or more.').first()).toBeVisible();
     // Back on the same form with what was typed.
     await expect(adminPage.locator('#name')).toHaveValue('Playwright labels check');
+  });
+
+  test('limit each person to one position is off by default and can be turned on', async ({ adminPage }) => {
+    const { groupId } = createMembers(['Voter1']);
+    const id = createElection(nm('Election form limit'), { groupId });
+    await adminPage.goto(civiAdminUrl('civicrm/elections/create', { reset: 1, eid: id }));
+    await adminPage.getByRole('tab', { name: 'Participation' }).click();
+    const checkbox = adminPage.getByLabel('Limit each person to one position');
+    await expect(checkbox).not.toBeChecked();
+    await checkbox.check();
+    await adminPage.getByRole('button', { name: 'Submit' }).click();
+    await expect.poll(() => civiApi4<any[]>('Election.get', { select: ['limit_one_position_per_person'], where: [['id', '=', id]] })[0].limit_one_position_per_person).toBe(true);
   });
 
   test('shows a date problem straight away and a timeline of the stages', async ({ adminPage }) => {
