@@ -46,7 +46,7 @@ Environment variables, all optional:
 | Variable | Effect | Default |
 |---|---|---|
 | `WP_VERSION` | WordPress release for `wp core download` | the latest release |
-| `DRUPAL_CONSTRAINT` | Composer constraint for `drupal/recommended-project` | `^11` |
+| `DRUPAL_CONSTRAINT` | Composer constraint for `drupal/recommended-project` | `~11.5.0` (Drupal 11.5.x) |
 | `JOOMLA_VERSION` | Joomla 5 release downloaded from GitHub | `5.4.10` |
 | `SKIP_PLAYWRIGHT=1` | Skip `npm install` and the Chromium download | not set |
 
@@ -77,7 +77,7 @@ Joomla 6 does not work with the CiviCRM Joomla package and `cv` at 6.19.2 (remov
 1. **Checks.** DDEV version, Docker running, tools, network, the extension repository, that the name is free, and that an existing site folder is the same CMS. Resolves the CiviCRM version.
 2. **Writes the project files** into `<site>/.ddev/` (table below), downloads `cv.phar` and `phpunit.phar` into `.ddev/homeadditions/bin/`, generates the administrator password into `.ddev/.site-credentials` (mode 600), and writes `.ddev/homeadditions/.cv.json`. All of this happens before the first start so the container picks it up.
 3. **`ddev config`** with the CMS project type, PHP 8.3, MariaDB 11.8, Node.js 24 and nginx-fpm, then **`ddev start`**. The first start builds the web image with the Chromium libraries and takes a few minutes.
-4. **Installs the CMS** with official public methods: WordPress with `wp core download` and `wp core install`, then pretty permalinks. Drupal with `composer create-project drupal/recommended-project:^11`, CiviCRM's Composer packages and settings, Drush, and `drush site:install standard` (Olivero). Joomla by downloading the full package from the Joomla GitHub releases, running `installation/joomla.php install` and removing `installation/`.
+4. **Installs the CMS** with official public methods: WordPress with `wp core download` and `wp core install`, then pretty permalinks. Drupal with `composer create-project drupal/recommended-project:~11.5.0` (Drupal 11.5.x), CiviCRM's Composer packages and settings, Drush, and `drush site:install standard` (Olivero). Joomla by downloading the full package from the Joomla GitHub releases, running `installation/joomla.php install` and removing `installation/`.
 5. **Installs CiviCRM** from public sources: WordPress from the `download.civicrm.org` plugin zip with `cv core:install`, then activation, the CiviCRM base page and its `wpBasePage` setting. Drupal with `cv core:install` and `drush en civicrm`. Joomla from the `download.civicrm.org` Joomla package through Joomla's command line extension installer.
 6. **Sets the custom extensions folder** (`extensionsDir` and `extensionsURL`) and makes the site answer on both its `ddev.site` address and `http://localhost` (the browser tests run inside the container), using `civicrm-dev-settings` and, on WordPress, `wp-config-localhost` (without it WordPress redirects `http://localhost` to its https address, whose certificate the container does not trust).
 7. **Sends CiviCRM's outgoing mail to Mailpit** (SMTP `localhost:1025`).
@@ -158,7 +158,7 @@ Stop a site you are not using with `ddev stop <site-name>`; its data is kept and
 ## Known limits
 
 - **Joomla and PHPUnit.** `~/.cv.json` points `jcv` at the site database, and the headless tests rebuild the database they are given, so the `phpunit` wrapper refuses on Joomla. Run PHPUnit on WordPress or Drupal.
-- **Joomla 6** is not supported (see above). **Drupal 12** is not covered: the constraint is `^11`.
+- **Joomla 6** is not supported (see above). **Drupal 12** is not covered: the constraint is `~11.5.0`.
 - **The script is for one site per run**, on macOS or Linux with DDEV. It does not set up Windows.
 - **No Agileware ESR patches** are included (see the version section).
 - **Not a real mail server.** Nothing the site sends leaves the machine.
