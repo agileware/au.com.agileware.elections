@@ -124,6 +124,49 @@ class CRM_Elections_Helper_SenateCountTest extends TestCase {
     $this->assertTrue($result['tie_by_lot']);
   }
 
+  /**
+   * A ballot passed on a second time keeps its weight. B's surplus is 50 of
+   * 150 votes: B's own 50 ballots are then worth 1/3 (16 votes for C) and the
+   * 200 from A are worth 1/6 (33 votes for D), so C takes the last seat.
+   * Sharing the surplus equally between the 250 ballots would elect D.
+   */
+  public function testSurplusKeepsTheWeightOfEachBallot() {
+    $ballots = array_merge(
+      $this->ballots(200, [self::A, self::B, self::D]),
+      $this->ballots(50, [self::B, self::C]),
+      $this->ballots(86, [self::C]),
+      $this->ballots(62, [self::D])
+    );
+    $result = $this->runCount(3, [self::A, self::B, self::C, self::D], $ballots);
+
+    $this->assertEquals(100, $result['quota']);
+    $this->assertEquals([self::A, self::B, self::C], $result['elected']);
+    $this->assertEquals([self::D], $result['continuing']);
+  }
+
+  /**
+   * Many seats mean many surpluses passed on one after another, which must not
+   * outgrow the numbers used for the transfer values.
+   */
+  public function testLargeElectionWithManySeats() {
+    mt_srand(1);
+    $candidateIds = range(1, 20);
+    $ballots = [];
+    for ($voter = 0; $voter < 5000; $voter++) {
+      $weights = [];
+      foreach ($candidateIds as $id) {
+        $weights[$id] = (mt_rand(1, 1000000) / 1000000) ** (1 + $id / 3);
+      }
+      arsort($weights);
+      $preferences = array_slice(array_keys($weights), 0, mt_rand(1, 20));
+      $ballots[] = array_combine(range(1, count($preferences)), $preferences);
+    }
+    mt_srand();
+    $result = $this->runCount(9, $candidateIds, $ballots);
+
+    $this->assertCount(9, array_unique($result['elected']));
+  }
+
   private function runCount($seats, $candidateIds, $ballots) {
     $count = new CRM_Elections_Helper_SenateCount($seats, $candidateIds, $ballots);
     return $count->run();

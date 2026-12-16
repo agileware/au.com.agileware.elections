@@ -5,8 +5,10 @@
  * (Commonwealth Electoral Act 1918, s273): Droop quota, weighted inclusive
  * Gregory surplus transfers and exclusion of one candidate at a time.
  *
- * Transfer values are kept as exact fractions. As in the AEC count, the votes
- * credited to a candidate by each transfer are truncated to a whole number.
+ * Transfer values are exact fractions, worked with bcmath because their
+ * numerators and denominators outgrow PHP's integers after a few transfers. As
+ * in the AEC count, the votes credited to a candidate by each transfer are
+ * truncated to a whole number.
  */
 class CRM_Elections_Helper_SenateCount {
 
@@ -308,28 +310,28 @@ class CRM_Elections_Helper_SenateCount {
   }
 
   private function multiply($a, $b) {
-    return $this->reduce([$a[0] * $b[0], $a[1] * $b[1]]);
+    return $this->reduce([bcmul($a[0], $b[0]), bcmul($a[1], $b[1])]);
   }
 
   private function add($a, $b) {
-    return $this->reduce([$a[0] * $b[1] + $b[0] * $a[1], $a[1] * $b[1]]);
+    return $this->reduce([bcadd(bcmul($a[0], $b[1]), bcmul($b[0], $a[1])), bcmul($a[1], $b[1])]);
   }
 
   private function compare($a, $b) {
-    return $a[0] * $b[1] <=> $b[0] * $a[1];
+    return bccomp(bcmul($a[0], $b[1]), bcmul($b[0], $a[1]));
   }
 
   private function floor($a) {
-    return intdiv($a[0], $a[1]);
+    return (int) bcdiv($a[0], $a[1]);
   }
 
   private function reduce($a) {
-    $x = $a[0];
-    $y = $a[1];
-    while ($y != 0) {
-      [$x, $y] = [$y, $x % $y];
+    $x = (string) $a[0];
+    $y = (string) $a[1];
+    while (bccomp($y, '0') != 0) {
+      [$x, $y] = [$y, bcmod($x, $y)];
     }
-    return $x == 0 ? [0, 1] : [intdiv($a[0], $x), intdiv($a[1], $x)];
+    return bccomp($x, '0') == 0 ? ['0', '1'] : [bcdiv($a[0], $x), bcdiv($a[1], $x)];
   }
 
 }
