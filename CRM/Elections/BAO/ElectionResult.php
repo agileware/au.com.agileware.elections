@@ -8,9 +8,34 @@ class CRM_Elections_BAO_ElectionResult extends CRM_Elections_DAO_ElectionResult 
       'options' => ['limit' => 0, 'sort' => 'sortorder ASC'],
     ]);
     $positions = $positions['values'];
-    self::setCandidatesAndResultsForEachPosition($positions, $completeSummary);
+    $limitOnePosition = (bool) CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $electionId, 'limit_one_position_per_person');
+    self::setCandidatesAndResultsForEachPosition($positions, $completeSummary, $limitOnePosition);
     self::updateCandidateProfilePictures($positions, TRUE, $completeSummary);
     return $positions;
+  }
+
+  /**
+   * The nomination ids among $rankedGroups that win a seat outright: whichever ranks, taken in order,
+   * fill the seats without running across the last one. A tie across the last seat elects nobody from
+   * it, so its nomination ids are not included.
+   *
+   * @param array $rankedGroups
+   *   Nomination ids grouped by rank, best rank first (rank => nomination ids).
+   * @param int $seats
+   *
+   * @return int[]
+   */
+  public static function winningNominationIds(array $rankedGroups, $seats) {
+    $filled = 0;
+    $winners = [];
+    foreach ($rankedGroups as $nominationIds) {
+      if ($filled >= $seats || $filled + count($nominationIds) > $seats) {
+        break;
+      }
+      $winners = array_merge($winners, $nominationIds);
+      $filled += count($nominationIds);
+    }
+    return $winners;
   }
 
   public static function updateCandidateProfilePictures(&$positions, $hasCandidates = TRUE, $hasNominations = FALSE) {
@@ -42,7 +67,17 @@ class CRM_Elections_BAO_ElectionResult extends CRM_Elections_DAO_ElectionResult 
     }
   }
 
-  private static function setCandidatesAndResultsForEachPosition(&$positions, $completeSummary) {
+  /**
+   * @param array $positions
+   *   Positions in ballot order: required so $electedElsewhere only ever names an earlier position.
+   * @param bool $completeSummary
+   * @param bool $limitOnePosition
+   *   When TRUE, a candidate already elected to an earlier position is marked `elected_elsewhere`
+   *   with that position's name, instead of `is_winner` or `is_tied` (they were excluded from this
+   *   position's count, so they have no rank of their own here).
+   */
+  private static function setCandidatesAndResultsForEachPosition(&$positions, $completeSummary, $limitOnePosition = FALSE) {
+    $electedElsewhere = [];
     foreach ($positions as $positionId => $position) {
       if ($completeSummary) {
         $positions[$positionId]['nominations'] = self::getAllNominations($positionId);
@@ -50,6 +85,20 @@ class CRM_Elections_BAO_ElectionResult extends CRM_Elections_DAO_ElectionResult 
       $positions[$positionId]['candidates'] = self::getCandidateNominations($positionId);
       $positions[$positionId]['results']    = self::getResultsForPosition($positionId);
       $positions[$positionId]['ranks']      = self::getRanksForPosition($positions[$positionId]['results'], $positions[$positionId]['candidates'], $position['quantity']);
+
+      if ($limitOnePosition) {
+        foreach ($positions[$positionId]['candidates'] as &$candidate) {
+          if (empty($candidate['is_winner']) && empty($candidate['is_tied']) && isset($electedElsewhere[$candidate['member_nominee']])) {
+            $candidate['elected_elsewhere'] = $electedElsewhere[$candidate['member_nominee']];
+          }
+        }
+        unset($candidate);
+        foreach ($positions[$positionId]['candidates'] as $candidate) {
+          if (!empty($candidate['is_winner'])) {
+            $electedElsewhere[$candidate['member_nominee']] = $position['name'];
+          }
+        }
+      }
     }
   }
 

@@ -439,6 +439,173 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
     $this->assertEquals(0, CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_election_vote WHERE member_id IS NOT NULL'));
   }
 
+  /**
+   * With "Limit each person to one position" on, the winner of an earlier position (by ballot order)
+   * is excluded from the count of a later one: their votes there are never counted, so the remaining
+   * candidate wins unopposed, and the results display names the earlier position instead of a rank.
+   */
+  public function testLimitOnePositionPerPersonExcludesTheWinnerFromALaterPosition() {
+    $this->election['limit_one_position_per_person'] = 1;
+    $this->election = $this->callAPISuccess('Election', 'create', $this->election)['values'][$this->election['id']];
+
+    $president = $this->createElectionPosition($this->election, ['name' => 'President', 'sortorder' => 1]);
+    $secretary = $this->createElectionPosition($this->election, ['name' => 'Secretary', 'sortorder' => 2]);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
+
+    $presidentMembers = $this->createNominationForResults($president['id'], 2, 2);
+    [$winner, $loser] = $presidentMembers['candidates'];
+
+    // The president-elect also stands for Secretary, against someone else.
+    $secretaryWinnerNomination = $this->callAPISuccess('ElectionNomination', 'create', ['member_nominee' => $winner['member_nominee'], 'election_position_id' => $secretary['id']]);
+    $this->makeCandidate($secretaryWinnerNomination['id']);
+    $secretaryOther = $this->createNominationForResults($secretary['id'], 1, 1)['candidates'][0];
+
+    $voters = $this->getVoters(3);
+    $memberVotes = $voters['memberVotes'];
+    $voters = $voters['voters'];
+    $this->addMembersInElectionGroup($voters, $this->election);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_VOTING_IN_PROGRESS, $this->election);
+
+    foreach ($voters as $voter) {
+      // President: a clear majority for $winner.
+      $memberVotes[$voter][] = $this->recordVote(1, $winner['id']);
+      $memberVotes[$voter][] = $this->recordVote(2, $loser['id']);
+      // Secretary: every voter ranks the soon-to-be president-elect first.
+      $memberVotes[$voter][] = $this->recordVote(1, $secretaryWinnerNomination['id']);
+      $memberVotes[$voter][] = $this->recordVote(2, $secretaryOther['id']);
+    }
+    $this->addMemberVotes($memberVotes);
+
+    $this->election = $this->generateElectionResults($this->election);
+
+    $presidentPosition = $this->getElectionPositionById($president['id']);
+    $this->assertEquals(CRM_Elections_BAO_Election::$RESULTS_MAJORITY, $presidentPosition['result_status']);
+    $this->assertRank($winner['id'], $president['id'], 1);
+
+    // The president-elect's votes for Secretary never counted: $secretaryOther wins unopposed.
+    $secretaryPosition = $this->getElectionPositionById($secretary['id']);
+    $this->assertEquals(CRM_Elections_BAO_Election::$RESULTS_EQUAL_SEATS, $secretaryPosition['result_status']);
+    $this->assertRank($secretaryOther['id'], $secretary['id'], 1);
+    $this->assertEquals(0, $this->callAPISuccessGetCount('ElectionResult', ['election_position_id' => $secretary['id'], 'election_nomination_id' => $secretaryWinnerNomination['id']]), 'No rank is recorded for the excluded candidate');
+
+    $results = CRM_Elections_BAO_ElectionResult::getResultsAndSummary($this->election['id'], TRUE);
+    $excluded = NULL;
+    foreach ($results[$secretary['id']]['candidates'] as $candidate) {
+      if ((int) $candidate['member_nominee'] === (int) $winner['member_nominee']) {
+        $excluded = $candidate;
+      }
+    }
+    $this->assertNotNull($excluded, 'The excluded candidate still appears in the candidate list');
+    $this->assertSame('President', $excluded['elected_elsewhere']);
+    $this->assertArrayNotHasKey('is_winner', $excluded);
+    $this->assertArrayNotHasKey('is_tied', $excluded);
+  }
+
+  /**
+   * A tie is not an election (nobody is chosen over the others), so a tied candidate is still counted
+   * for a position counted after it.
+   */
+  public function testLimitOnePositionPerPersonDoesNotExcludeATiedCandidate() {
+    $this->election['limit_one_position_per_person'] = 1;
+    $this->election = $this->callAPISuccess('Election', 'create', $this->election)['values'][$this->election['id']];
+
+    $president = $this->createElectionPosition($this->election, ['name' => 'President', 'sortorder' => 1]);
+    $secretary = $this->createElectionPosition($this->election, ['name' => 'Secretary', 'sortorder' => 2]);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
+
+    $presidentMembers = $this->createNominationForResults($president['id'], 2, 2);
+    [$candidateA, $candidateB] = $presidentMembers['candidates'];
+
+    $secretaryNomination = $this->callAPISuccess('ElectionNomination', 'create', ['member_nominee' => $candidateA['member_nominee'], 'election_position_id' => $secretary['id']]);
+    $this->makeCandidate($secretaryNomination['id']);
+    $secretaryOther = $this->createNominationForResults($secretary['id'], 1, 1)['candidates'][0];
+
+    $voters = $this->getVoters(4);
+    $memberVotes = $voters['memberVotes'];
+    $voters = $voters['voters'];
+    $this->addMembersInElectionGroup($voters, $this->election);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_VOTING_IN_PROGRESS, $this->election);
+
+    for ($i = 0; $i < 2; $i++) {
+      $memberVotes[$voters[$i]][] = $this->recordVote(1, $candidateA['id']);
+      $memberVotes[$voters[$i]][] = $this->recordVote(2, $candidateB['id']);
+    }
+    for ($i = 2; $i < 4; $i++) {
+      $memberVotes[$voters[$i]][] = $this->recordVote(1, $candidateB['id']);
+      $memberVotes[$voters[$i]][] = $this->recordVote(2, $candidateA['id']);
+    }
+    foreach ($voters as $voter) {
+      $memberVotes[$voter][] = $this->recordVote(1, $secretaryNomination['id']);
+      $memberVotes[$voter][] = $this->recordVote(2, $secretaryOther['id']);
+    }
+    $this->addMemberVotes($memberVotes);
+
+    $this->election = $this->generateElectionResults($this->election);
+
+    $presidentPosition = $this->getElectionPositionById($president['id']);
+    $this->assertEquals(CRM_Elections_BAO_Election::$RESULTS_NO_MAJORITY, $presidentPosition['result_status']);
+
+    $secretaryPosition = $this->getElectionPositionById($secretary['id']);
+    $this->assertEquals(CRM_Elections_BAO_Election::$RESULTS_MAJORITY, $secretaryPosition['result_status']);
+    $this->assertRank($secretaryNomination['id'], $secretary['id'], 1);
+  }
+
+  /**
+   * When everyone nominated for a position has already been elected to an earlier one, there is nobody
+   * left to count: a status says so, distinct from nobody having stood at all.
+   */
+  public function testLimitOnePositionPerPersonWithNoCandidatesLeftForAPosition() {
+    $this->election['limit_one_position_per_person'] = 1;
+    $this->election = $this->callAPISuccess('Election', 'create', $this->election)['values'][$this->election['id']];
+
+    $president = $this->createElectionPosition($this->election, ['name' => 'President', 'sortorder' => 1]);
+    $secretary = $this->createElectionPosition($this->election, ['name' => 'Secretary', 'sortorder' => 2]);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
+
+    $presidentMembers = $this->createNominationForResults($president['id'], 2, 2);
+    [$winner, $loser] = $presidentMembers['candidates'];
+    $secretaryNomination = $this->callAPISuccess('ElectionNomination', 'create', ['member_nominee' => $winner['member_nominee'], 'election_position_id' => $secretary['id']]);
+    $this->makeCandidate($secretaryNomination['id']);
+
+    $voters = $this->getVoters(3);
+    $memberVotes = $voters['memberVotes'];
+    $voters = $voters['voters'];
+    $this->addMembersInElectionGroup($voters, $this->election);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_VOTING_IN_PROGRESS, $this->election);
+
+    foreach ($voters as $voter) {
+      $memberVotes[$voter][] = $this->recordVote(1, $winner['id']);
+      $memberVotes[$voter][] = $this->recordVote(2, $loser['id']);
+      $memberVotes[$voter][] = $this->recordVote(1, $secretaryNomination['id']);
+    }
+    $this->addMemberVotes($memberVotes);
+
+    $this->election = $this->generateElectionResults($this->election);
+
+    $secretaryPosition = $this->getElectionPositionById($secretary['id']);
+    $this->assertEquals(CRM_Elections_BAO_Election::$RESULTS_ALL_ELECTED_ELSEWHERE, $secretaryPosition['result_status']);
+    $this->assertEquals(0, $this->callAPISuccessGetCount('ElectionResult', ['election_position_id' => $secretary['id']]));
+  }
+
+  /**
+   * Off by default: the same person can be elected to more than one position.
+   */
+  public function testWithoutLimitOnePositionPerPersonTheSamePersonCanWinTwoPositions() {
+    $president = $this->createElectionPosition($this->election, ['name' => 'President', 'sortorder' => 1]);
+    $secretary = $this->createElectionPosition($this->election, ['name' => 'Secretary', 'sortorder' => 2]);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
+
+    $winner = $this->createNominationForResults($president['id'], 1, 1)['candidates'][0];
+    $secretaryNomination = $this->callAPISuccess('ElectionNomination', 'create', ['member_nominee' => $winner['member_nominee'], 'election_position_id' => $secretary['id']]);
+    $this->makeCandidate($secretaryNomination['id']);
+
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_VOTING_IN_PROGRESS, $this->election);
+    $this->election = $this->generateElectionResults($this->election);
+
+    $this->assertRank($winner['id'], $president['id'], 1);
+    $this->assertRank($secretaryNomination['id'], $secretary['id'], 1);
+  }
+
   public function recordVote($rank, $nominationId) {
     return [
       'rank'                   => $rank,

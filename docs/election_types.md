@@ -49,6 +49,7 @@ Typical combinations: a *club* election where everyone in the group can vote, no
 |---|---|
 | **Anonymise votes** (**Privacy** tab) | When the results are generated, the link between a person and their ballot is removed |
 | **Allow people to change their vote** | A person can vote again until voting closes; the latest vote replaces the earlier one. Works best with write-ins |
+| **Limit each person to one position** | Once someone is elected to a position outright, they are excluded from the count of every position counted after it, in the order set for positions on the ballot. For a committee election with separate positions (President, Vice President, Secretary, Treasurer, Ordinary Councillor) where the same person should not fill two of them |
 | **Required nominations** | How many people must nominate someone before they can stand |
 | **Email people about their nominations** | The nominee is emailed when they have enough nominations. See [Emails and scheduled jobs](reference_emails_and_jobs.md) |
 | **Display** tab | Show or hide photos, statements, nominators, choose the name format, and set up the results page |

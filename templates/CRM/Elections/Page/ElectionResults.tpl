@@ -59,6 +59,17 @@
                     {/if}
                 {/foreach}
                 </div>
+                {foreach from = $position.candidates item = excludedCandidate}
+                    {if $excludedCandidate.elected_elsewhere|default:''}
+                        <div class="election-positions-rank-block election-positions-excluded-elsewhere">
+                            <div class="crm-election-nominated-block">
+                                {if $election->showPhotos}<img src="{$excludedCandidate.$memberdisplayimage|escape}" alt="" />{/if}
+                                {$excludedCandidate.$memberdisplayname|escape}
+                                <span class="election-winner-badge election-winner-badge-excluded">{ts 1=$excludedCandidate.elected_elsewhere|escape}Already elected as %1{/ts}</span>
+                            </div>
+                        </div><!-- ending of election-positions-rank-block -->
+                    {/if}
+                {/foreach}
         {/if}
       {/if}
     {/foreach}

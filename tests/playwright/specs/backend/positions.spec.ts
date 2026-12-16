@@ -1,8 +1,11 @@
 import { test, expect, civiAdminUrl, expectNoPhpOutput } from '../../fixtures/base';
-import { civiApi4 } from '../../fixtures/civi';
-import { addPosition, createElection, nm, positionNames, removeRunData, startElection } from '../../fixtures/data';
+import { civiApi4, civiEval } from '../../fixtures/civi';
+import { addNomination, addPosition, createElection, createMembers, day, nm, positionNames, removeRunData, removeRunMembers, startElection } from '../../fixtures/data';
 
-test.afterAll(() => removeRunData());
+test.afterAll(() => {
+  removeRunData();
+  removeRunMembers();
+});
 
 const listUrl = (electionId: number) => civiAdminUrl('civicrm/elections/positions', { reset: 1, eid: electionId });
 
@@ -212,5 +215,51 @@ test.describe('Referendum questions', () => {
     await expect(adminPage.getByText('This election is active, so its positions cannot be changed.').first()).toBeVisible();
     await expect(adminPage.getByText('Sorry an error occurred')).toHaveCount(0);
     expect(positionNames(id)).toEqual(['Alpha', 'Beta', 'Gamma']);
+  });
+});
+
+test.describe('Limit each person to one position', () => {
+  test('the winner of an earlier position is excluded from a later one, and the results page says why', async ({ adminPage }) => {
+    const { groupId, ids } = createMembers(['Alpha', 'Beta', 'Gamma', 'Voter1', 'Voter2', 'Voter3']);
+    const id = createElection(nm('Positions limit one'), { groupId });
+    civiApi4('Election.update', { values: { limit_one_position_per_person: 1 }, where: [['id', '=', id]] });
+
+    const president = addPosition(id, 'President', 1);
+    const secretary = addPosition(id, 'Secretary', 2);
+
+    const presidentAlpha = addNomination(president, ids.Alpha, { eligible: true, accepted: true });
+    const presidentBeta = addNomination(president, ids.Beta, { eligible: true, accepted: true });
+    // Alpha, who is about to win President, also stands for Secretary, against Gamma.
+    const secretaryAlpha = addNomination(secretary, ids.Alpha, { eligible: true, accepted: true });
+    const secretaryGamma = addNomination(secretary, ids.Gamma, { eligible: true, accepted: true });
+
+    startElection(id);
+    civiApi4('Election.update', {
+      values: { advertise_candidates_date: day(-3), voting_start_date: day(-1), voting_end_date: day(5), result_date: day(6), nomination_end_date: day(-4) },
+      where: [['id', '=', id]],
+    });
+
+    const vote = (voter: string, votes: Array<[number, number]>) => {
+      const list = votes.map(([nominationId, rank]) => `['election_nomination_id' => ${nominationId}, 'rank' => ${rank}]`).join(', ');
+      civiEval(`civicrm_api3('ElectionVote', 'addvotes', ['election_id' => ${id}, 'member_id' => ${ids[voter]}, 'votes' => [${list}]]);`);
+    };
+    for (const voter of ['Voter1', 'Voter2', 'Voter3']) {
+      vote(voter, [[presidentAlpha, 1], [presidentBeta, 2], [secretaryAlpha, 1], [secretaryGamma, 2]]);
+    }
+
+    civiApi4('Election.update', { values: { voting_end_date: day(-1), result_date: day(-1) }, where: [['id', '=', id]] });
+    civiEval(`(new CRM_Elections_Helper_Results())->generateResult(${id}, 0);`);
+
+    const secretaryPosition = civiApi4<any[]>('ElectionPosition.get', { select: ['result_status'], where: [['id', '=', secretary]] })[0];
+    expect(secretaryPosition.result_status).toBe('equalseats');
+    const secretaryResults = civiApi4<any[]>('ElectionResult.get', { where: [['election_position_id', '=', secretary]] });
+    expect(secretaryResults.map((r: any) => r.election_nomination_id)).toEqual([secretaryGamma]);
+
+    await adminPage.goto(civiAdminUrl('civicrm/elections/view', { reset: 1, eid: id }));
+    // The candidate rows for a position are siblings of its heading block, not descendants of it.
+    const secretaryHeading = adminPage.locator('.election-result-position', { hasText: 'Secretary' });
+    await expect(secretaryHeading.locator('xpath=following-sibling::*[1]').getByText('Winner')).toBeVisible();
+    await expect(secretaryHeading.locator('xpath=following-sibling::*[2]')).toContainText('Already elected as President');
+    await expectNoPhpOutput(adminPage);
   });
 });

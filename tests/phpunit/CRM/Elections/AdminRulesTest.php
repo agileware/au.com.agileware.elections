@@ -314,6 +314,62 @@ class CRM_Elections_AdminRulesTest extends api_v3_ElectionBaseTestCase {
     $this->assertSame(0, civicrm_api3('ElectionNomination', 'getcount', ['election_position_id' => ['IN' => array_keys($positions)]]));
   }
 
+  public function testDuplicateKeepsTheOnePositionLimit() {
+    $election = $this->inactiveElection();
+    \Civi\Api4\Election::update(FALSE)->addWhere('id', '=', $election['id'])->addValue('limit_one_position_per_person', TRUE)->execute();
+    $copy = CRM_Elections_BAO_Election::duplicate($election['id']);
+    $this->assertEquals(1, CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $copy['id'], 'limit_one_position_per_person'));
+  }
+
+  public function testTheOnePositionLimitIsLockedOnceVotedAndAudited() {
+    $update = fn($electionId, $value) => \Civi\Api4\Election::update(FALSE)->addWhere('id', '=', $electionId)->addValue('limit_one_position_per_person', $value)->execute();
+    $election = $this->inactiveElection();
+    $update($election['id'], TRUE);
+    $this->assertStringContainsString('limit_one_position_per_person', (string) CRM_Core_DAO::singleValueQuery('SELECT details FROM civicrm_election_audit WHERE election_id = %1 ORDER BY id DESC LIMIT 1', [1 => [$election['id'], 'Integer']]));
+
+    $fixture = CRM_Elections_Test_CouncilFixture::create()->playUntil(CRM_Elections_Test_CouncilFixture::STAGE_VOTING);
+    try {
+      $update($fixture->electionId, TRUE);
+      $this->fail('Changing the limit once people have voted must be refused');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertStringContainsString('cannot be changed once people have voted', $e->getMessage());
+    }
+    $this->assertEquals(0, CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $fixture->electionId, 'limit_one_position_per_person'));
+  }
+
+  public function testPositionsSharingAnOrderStopActivationWhenPeopleAreLimitedToOne() {
+    $election = $this->inactiveElection();
+    foreach (['Chair', 'Secretary'] as $name) {
+      civicrm_api3('ElectionPosition', 'create', ['election_id' => $election['id'], 'name' => $name, 'quantity' => 1, 'sortorder' => 1]);
+    }
+    $set = fn(array $values) => \Civi\Api4\Election::update(FALSE)->addWhere('id', '=', $election['id'])->setValues($values)->execute();
+    $refused = function (callable $change) {
+      try {
+        $change();
+        $this->fail('Two positions with the same order must be refused');
+      }
+      catch (CRM_Core_Exception $e) {
+        $this->assertStringContainsString('give every position its own order', $e->getMessage());
+      }
+    };
+
+    // Without the limit the order only decides how they are listed.
+    $set(['is_visible' => TRUE]);
+    // It cannot then be turned on.
+    $refused(fn() => $set(['limit_one_position_per_person' => TRUE]));
+
+    $set(['is_visible' => FALSE]);
+    $set(['limit_one_position_per_person' => TRUE]);
+    $refused(fn() => $set(['is_visible' => TRUE]));
+
+    $secretary = civicrm_api3('ElectionPosition', 'getsingle', ['election_id' => $election['id'], 'name' => 'Secretary']);
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_election_position SET sortorder = 2 WHERE id = %1', [1 => [$secretary['id'], 'Integer']]);
+    $set(['is_visible' => TRUE]);
+    $refused(fn() => civicrm_api3('ElectionPosition', 'create', ['election_id' => $election['id'], 'name' => 'Treasurer', 'quantity' => 1, 'sortorder' => 2]));
+    civicrm_api3('ElectionPosition', 'create', ['election_id' => $election['id'], 'name' => 'Treasurer', 'quantity' => 1, 'sortorder' => 3]);
+  }
+
   // ---------------------------------------------------------------- overview
 
   public function testTheStageFollowsTheElectionThroughItsDates() {

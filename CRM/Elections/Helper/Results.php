@@ -14,7 +14,7 @@ class CRM_Elections_Helper_Results {
   private function getPositions($electionId) {
     $positions = civicrm_api3('ElectionPosition', 'get', [
       'election_id' => $electionId,
-      'options' => ['limit' => 0],
+      'options' => ['limit' => 0, 'sort' => 'sortorder ASC'],
     ]);
     $positions = $positions['values'];
 
@@ -41,14 +41,33 @@ class CRM_Elections_Helper_Results {
    */
   private $eligibleVoters = 0;
 
-  private function generateResultsForPosition($position, $electionId) {
+  /**
+   * @param array $position
+   * @param int $electionId
+   * @param array $electedElsewhere
+   *   Member id => the name of the earlier position they were elected to. Empty when the election
+   *   does not limit people to one position.
+   *
+   * @return int[]
+   *   The member ids elected outright to this position (excluding a tie), so the caller can add them
+   *   to $electedElsewhere before counting the next position.
+   */
+  private function generateResultsForPosition($position, $electionId, array $electedElsewhere) {
     $positionId = $position['id'];
     if (($position['position_type'] ?? '') === CRM_Elections_BAO_ElectionPosition::TYPE_REFERENDUM) {
       // A question has no candidates and no ranks: the result is whether it passed.
       $this->saveResultAndAssignRanks(CRM_Elections_Helper_Referendum::count($positionId, $this->eligibleVoters), [], $positionId, $electionId);
-      return;
+      return [];
     }
     $nominations = $this->getCandidateNominations($positionId);
+    $hadNominations = !empty($nominations);
+    if ($electedElsewhere) {
+      // Excluding a nomination here is like it withdrawing: the count never sees its votes, and a
+      // voter's later preferences move up to fill the gap (see compactRanks()).
+      $nominations = array_filter($nominations, function ($nomination) use ($electedElsewhere) {
+        return !isset($electedElsewhere[$nomination['member_nominee']]);
+      });
+    }
 
     $resultStatus = NULL;
     $candidateRanks = [];
@@ -56,7 +75,7 @@ class CRM_Elections_Helper_Results {
     $seats = $position['quantity'];
 
     if (empty($nominations)) {
-      $resultStatus = CRM_Elections_BAO_Election::$RESULTS_NO_NOMINATIONS;
+      $resultStatus = $hadNominations ? CRM_Elections_BAO_Election::$RESULTS_ALL_ELECTED_ELSEWHERE : CRM_Elections_BAO_Election::$RESULTS_NO_NOMINATIONS;
     }
     else {
       $results = (CRM_Elections_VotingMethod::forElection($electionId) === CRM_Elections_VotingMethod::PLURALITY)
@@ -68,6 +87,27 @@ class CRM_Elections_Helper_Results {
     }
 
     $this->saveResultAndAssignRanks($resultStatus, $candidateRanks, $positionId, $electionId);
+
+    return $this->electedMembers($nominations, $candidateRanks, $seats);
+  }
+
+  /**
+   * The member ids elected outright (excluding a tie) once a position's ranks are known.
+   */
+  private function electedMembers(array $nominations, array $candidateRanks, $seats) {
+    if (!$candidateRanks) {
+      return [];
+    }
+    $byRank = [];
+    foreach ($candidateRanks as $nominationId => $rank) {
+      $byRank[$rank][] = $nominationId;
+    }
+    ksort($byRank);
+    $members = [];
+    foreach (CRM_Elections_BAO_ElectionResult::winningNominationIds($byRank, $seats) as $nominationId) {
+      $members[] = $nominations[$nominationId]['member_nominee'];
+    }
+    return $members;
   }
 
   private function saveResultAndAssignRanks($status, $ranks, $positionId, $electionId) {
@@ -342,8 +382,15 @@ class CRM_Elections_Helper_Results {
 
         $this->eligibleVoters = CRM_Elections_Helper_Eligibility::countContactsInGroups($election->allowed_groups);
         $positions = $this->getPositions($electionId);
+        $limitOnePosition = filter_var($election->limit_one_position_per_person, FILTER_VALIDATE_BOOL);
+        $electedElsewhere = [];
         foreach ($positions as $position) {
-          $this->generateResultsForPosition($position, $electionId);
+          $newlyElected = $this->generateResultsForPosition($position, $electionId, $electedElsewhere);
+          if ($limitOnePosition) {
+            foreach ($newlyElected as $memberId) {
+              $electedElsewhere[$memberId] = $position['name'];
+            }
+          }
         }
         $ballots = (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(DISTINCT member_id) FROM (
           SELECT v.member_id FROM civicrm_election_vote v INNER JOIN civicrm_election_nomination n ON n.id = v.election_nomination_id INNER JOIN civicrm_election_position p ON p.id = n.election_position_id WHERE p.election_id = %1
