@@ -13,7 +13,7 @@
 #
 # Optional environment variables:
 #   WP_VERSION          WordPress version for "wp core download" (default: the latest release)
-#   DRUPAL_CONSTRAINT   composer constraint for drupal/recommended-project (default: ^11)
+#   DRUPAL_CONSTRAINT   composer constraint for drupal/recommended-project (default: ~11.5.0, Drupal 11.5.x)
 #   JOOMLA_VERSION      Joomla 5 release to download from GitHub (default: 5.4.10)
 #   SKIP_PLAYWRIGHT=1   do not run npm install and download Chromium for the browser tests
 #
@@ -27,7 +27,7 @@ MIN_DDEV="1.24.0"
 EXT_KEY="au.com.agileware.elections"
 EXT_REPO_NAME="au.com.agileware.elections"
 JOOMLA_VERSION="${JOOMLA_VERSION:-5.4.10}"
-DRUPAL_CONSTRAINT="${DRUPAL_CONSTRAINT:-^11}"
+DRUPAL_CONSTRAINT="${DRUPAL_CONSTRAINT:-~11.5.0}"
 
 say()  { printf '\n==> %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }

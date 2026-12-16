@@ -16,4 +16,5 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     with:
       EXTENSION_NAME: au.com.agileware.elections
+      CIVICRM_VERSION: '6.21.2'
       FROM_REF: 1.3.2
