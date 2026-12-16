@@ -55,6 +55,21 @@ class CRM_Elections_Page_ViewElection extends CRM_Elections_Page_Base {
       $this->assignPositions();
       $positionsWithNominations = CRM_Elections_BAO_ElectionPosition::findWithNominationsByElectionId($this->eId);
       CRM_Elections_BAO_ElectionResult::updateCandidateProfilePictures($positionsWithNominations, FALSE, TRUE);
+      // Mark nominations the person viewing has already nominated or seconded, so they are not offered
+      // "Second Nomination" on their own nomination.
+      $actingContactId = CRM_Elections_Helper_Eligibility::getActingContactId();
+      if ($actingContactId) {
+        foreach ($positionsWithNominations as &$positionWithNominations) {
+          if (empty($positionWithNominations['nominations'])) {
+            continue;
+          }
+          foreach ($positionWithNominations['nominations'] as &$nominationRow) {
+            $nominationRow['has_nominated_by_me'] = in_array($actingContactId, array_map('intval', array_column($nominationRow['seconders'] ?? [], 'member_nominator')), TRUE);
+          }
+          unset($nominationRow);
+        }
+        unset($positionWithNominations);
+      }
       $this->assign('nominations', $positionsWithNominations);
       $this->assign('loggedInContactId', CRM_Core_Session::singleton()->getLoggedInContactID());
 

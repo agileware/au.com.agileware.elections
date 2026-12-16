@@ -61,7 +61,10 @@
                                 {include file="CRM/Elections/Page/CandidateStatement.tpl" statementText=$seconder.comments|default:'' statementUrl=$seconder.statement_url|default:'' statementDisplay=$election->statementDisplay}
                             {/if}
                             {if $isAllowedToNominate}
-                            {if $election->isNominationsInProgress and $election->required_nominations >= 2 and $seconder.is_eligible_candidate != 1}
+                            {if $election->isNominationsInProgress and $election->required_nominations >= 2 and $seconder.is_eligible_candidate != 1 and !empty($seconder.has_nominated_by_me)}
+                                <div class="clearfix"></div>
+                                <span class="election-chip election-chip-waiting">{ts}Waiting for a second{/ts}</span>
+                            {elseif $election->isNominationsInProgress and $election->required_nominations >= 2 and $seconder.is_eligible_candidate != 1}
                                 <div class="clearfix"></div>
                                 <a href="{crmURL p="civicrm/elections/nominations/create" q="`$checksum_query['query']`&enid=`$seconder.id`"}" class="election-btn election-btn-quiet">{ts}Second Nomination{/ts}<span class="election-visually-hidden">: {$seconder.$scKey|escape}</span></a>
                             {/if}
