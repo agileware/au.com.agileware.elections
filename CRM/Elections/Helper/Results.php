@@ -59,11 +59,12 @@ class CRM_Elections_Helper_Results {
       $resultStatus = CRM_Elections_BAO_Election::$RESULTS_NO_NOMINATIONS;
     }
     else {
-      if (($position['counting_method'] ?? NULL) == CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE) {
-        $results = $this->generateSenateResults($nominations, $seats);
-      }
-      elseif (CRM_Elections_VotingMethod::forElection($electionId) === CRM_Elections_VotingMethod::PLURALITY) {
+      // The counting method of a position applies to ranked choice elections only: ticks have no preferences.
+      if (CRM_Elections_VotingMethod::forElection($electionId) === CRM_Elections_VotingMethod::PLURALITY) {
         $results = $this->generateResultsByPlurality($nominations, $seats);
+      }
+      elseif (($position['counting_method'] ?? NULL) == CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE) {
+        $results = $this->generateSenateResults($nominations, $seats);
       }
       else {
         $results = $this->generateResultsForNominations($nominations, $seats);

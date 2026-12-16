@@ -501,6 +501,40 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
   }
 
   /**
+   * A "Most votes win" election counts ticks, whatever the position's counting method says.
+   */
+  public function testSenateCountIsIgnoredWhenMostVotesWin() {
+    $this->election['voting_method'] = CRM_Elections_VotingMethod::PLURALITY;
+    $this->callAPISuccess('Election', 'create', $this->election);
+    $this->electionPosition = $this->createElectionPosition($this->election, [
+      'quantity' => 2,
+      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE,
+    ]);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
+    $members = $this->createNominationForResults($this->electionPosition['id'], 3, 3);
+    [$first, $second, $third] = $members['candidates'];
+
+    $voters = $this->getVoters(4);
+    $memberVotes = $voters['memberVotes'];
+    $voters = $voters['voters'];
+    $this->addMembersInElectionGroup($voters, $this->election);
+
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_VOTING_IN_PROGRESS, $this->election);
+    foreach ($voters as $index => $voter) {
+      foreach ($index < 3 ? [$first, $second] : [$third] as $ticked) {
+        $memberVotes[$voter][] = $this->recordVote(1, $ticked['id']);
+      }
+    }
+    $this->addMemberVotes($memberVotes);
+    $this->election = $this->generateElectionResults($this->election);
+
+    $this->assertElectionPositionStatus(CRM_Elections_BAO_Election::$RESULTS_MOST_VOTES);
+    $this->assertRank($first['id'], $this->electionPosition['id'], 1);
+    $this->assertRank($second['id'], $this->electionPosition['id'], 1);
+    $this->assertRank($third['id'], $this->electionPosition['id'], 2);
+  }
+
+  /**
    * Anonymising must not stop results being calculated for later positions.
    */
   public function testAnonymizeVotesWithMultiplePositions() {

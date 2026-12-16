@@ -155,6 +155,18 @@ test.describe('Counting method', () => {
     await expect(adminPage.locator('#counting_method')).toBeHidden();
   });
 
+  test('a "Most votes win" election has no counting method field, and a position still saves', async ({ adminPage }) => {
+    const id = createElection(nm('Positions counting most votes'));
+    civiApi4('Election.update', { values: { voting_method: 'plurality' }, where: [['id', '=', id]] });
+    await adminPage.goto(civiAdminUrl('civicrm/elections/positions/create', { reset: 1, eid: id }));
+    await expect(adminPage.locator('#name')).toBeVisible();
+    await expect(adminPage.locator('#counting_method')).toHaveCount(0);
+    await adminPage.locator('#name').fill('Council');
+    await adminPage.locator('#sortorder').fill('1');
+    await adminPage.getByRole('button', { name: 'Submit' }).click();
+    await expect(adminPage.locator('crm-search-display-table tbody tr').first()).toContainText('Council');
+  });
+
   test('a Senate count position elects by STV and says so on the results page', async ({ adminPage }) => {
     const { groupId, ids } = createMembers(['Alpha', 'Beta', 'Gamma', 'Voter1', 'Voter2', 'Voter3']);
     const id = createElection(nm('Positions senate results'), { groupId });
