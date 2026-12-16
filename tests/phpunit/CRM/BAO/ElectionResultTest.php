@@ -460,6 +460,47 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
   }
 
   /**
+   * A ranking that includes someone who is not on the count moves to the next choice, as in instant-runoff.
+   */
+  public function testSenateCountClosesGapsLeftByPeopleNotOnTheCount() {
+    $this->electionPosition = $this->createElectionPosition($this->election, [
+      'quantity' => 1,
+      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE,
+    ]);
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
+    $members = $this->createNominationForResults($this->electionPosition['id'], 4, 4);
+    [$first, $second, $third, $withdrawn] = $members['candidates'];
+
+    $voters = $this->getVoters(10);
+    $memberVotes = $voters['memberVotes'];
+    $voters = $voters['voters'];
+    $this->addMembersInElectionGroup($voters, $this->election);
+
+    $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_VOTING_IN_PROGRESS, $this->election);
+    foreach ($voters as $index => $voter) {
+      if ($index < 4) {
+        $memberVotes[$voter][] = $this->recordVote(1, $first['id']);
+      }
+      elseif ($index < 6) {
+        $memberVotes[$voter][] = $this->recordVote(1, $second['id']);
+      }
+      elseif ($index < 9) {
+        $memberVotes[$voter][] = $this->recordVote(1, $withdrawn['id']);
+        $memberVotes[$voter][] = $this->recordVote(2, $second['id']);
+      }
+      else {
+        $memberVotes[$voter][] = $this->recordVote(1, $third['id']);
+      }
+    }
+    $this->addMemberVotes($memberVotes);
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_election_nomination SET has_accepted_nomination = 0 WHERE id = %1', [1 => [$withdrawn['id'], 'Integer']]);
+    $this->election = $this->generateElectionResults($this->election);
+
+    $this->assertRank($second['id'], $this->electionPosition['id'], 1);
+    $this->assertRank($first['id'], $this->electionPosition['id'], 2);
+  }
+
+  /**
    * Anonymising must not stop results being calculated for later positions.
    */
   public function testAnonymizeVotesWithMultiplePositions() {

@@ -327,7 +327,7 @@ class CRM_Elections_Helper_Results {
     }
 
     $ballots = [];
-    foreach ($this->getVotesByNominationIds(array_keys($nominations)) as $vote) {
+    foreach ($this->compactRanks($this->getVotesByNominationIds(array_keys($nominations))) as $vote) {
       $ballots[$vote['member_id']][$vote['rank']] = $vote['election_nomination_id'];
     }
 
