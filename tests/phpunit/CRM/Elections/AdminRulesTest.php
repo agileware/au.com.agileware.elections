@@ -286,7 +286,7 @@ class CRM_Elections_AdminRulesTest extends api_v3_ElectionBaseTestCase {
       'name_format' => CRM_Elections_Helper_Candidate::NAME_NICK_LAST,
     ]);
     $this->createElectionPosition($election, ['name' => 'Chair', 'sortorder' => 1]);
-    $this->createElectionPosition($election, ['name' => 'Treasurer', 'quantity' => 2, 'sortorder' => 2]);
+    $this->createElectionPosition($election, ['name' => 'Treasurer', 'quantity' => 2, 'sortorder' => 2, 'counting_method' => 'senate']);
 
     $copy = \Civi\Api4\Election::duplicate(FALSE)->setId($election['id'])->setName('Next year')->setShiftDays(365)->execute()->first();
 
@@ -304,6 +304,8 @@ class CRM_Elections_AdminRulesTest extends api_v3_ElectionBaseTestCase {
     $this->assertEqualsWithDelta(365 * 86400, $shift, 3700, 'Dates move by the same amount');
     // The original is untouched.
     $this->assertSame(['Chair', 'Treasurer'], $this->positionsInOrder($election['id']));
+    $methods = \Civi\Api4\ElectionPosition::get(FALSE)->addSelect('counting_method')->addWhere('election_id', '=', $copy['id'])->addOrderBy('sortorder')->execute()->column('counting_method');
+    $this->assertSame(['irv', 'senate'], $methods);
   }
 
   public function testDuplicateDoesNotCopyNominationsOrVotes() {
