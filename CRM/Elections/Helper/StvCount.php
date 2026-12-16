@@ -23,6 +23,9 @@ class CRM_Elections_Helper_StvCount {
   private $history = [];
   private $elected = [];
   private $excluded = [];
+  /**
+   * Elected candidates whose surplus has not moved yet, grouped by the count that elected them, oldest first.
+   */
   private $pendingSurpluses = [];
   private $tieByLot = FALSE;
 
@@ -76,7 +79,7 @@ class CRM_Elections_Helper_StvCount {
       }
 
       if (!empty($this->pendingSurpluses)) {
-        $this->distributeSurplus($this->takeLargestSurplus());
+        $this->distributeSurplus($this->takeNextSurplus());
         continue;
       }
 
@@ -230,11 +233,15 @@ class CRM_Elections_Helper_StvCount {
     $reachedQuota = array_filter($this->getContinuing(), function ($candidateId) {
       return $this->votes[$candidateId] >= $this->quota;
     });
+    $electedNow = [];
     foreach ($this->orderByVotes($reachedQuota) as $candidateId) {
       if (count($this->elected) < $this->seats) {
         $this->elect($candidateId);
-        $this->pendingSurpluses[] = $candidateId;
+        $electedNow[] = $candidateId;
       }
+    }
+    if ($electedNow) {
+      $this->pendingSurpluses[] = $electedNow;
     }
   }
 
@@ -243,9 +250,16 @@ class CRM_Elections_Helper_StvCount {
     $this->elected[] = $candidateId;
   }
 
-  private function takeLargestSurplus() {
-    $candidateId = $this->breakTie($this->withMostVotes($this->pendingSurpluses), FALSE, FALSE);
-    $this->pendingSurpluses = array_values(array_diff($this->pendingSurpluses, [$candidateId]));
+  /**
+   * Surpluses move in the order they arose. Among those from the same count the
+   * largest goes first.
+   */
+  private function takeNextSurplus() {
+    $candidateId = $this->breakTie($this->withMostVotes($this->pendingSurpluses[0]), FALSE, FALSE);
+    $this->pendingSurpluses[0] = array_values(array_diff($this->pendingSurpluses[0], [$candidateId]));
+    if (empty($this->pendingSurpluses[0])) {
+      array_shift($this->pendingSurpluses);
+    }
     return $candidateId;
   }
 

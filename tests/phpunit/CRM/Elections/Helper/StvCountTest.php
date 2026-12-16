@@ -145,6 +145,27 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
   }
 
   /**
+   * A surplus from an earlier count moves before a larger one that arose later.
+   * A and B are elected on the first count and C when A's surplus moves. B's
+   * surplus then reaches D before C's reaches E, so D is ahead at the last
+   * count where they differed and takes the last seat.
+   */
+  public function testEarlierSurplusMovesBeforeLargerLaterOne() {
+    $ballots = array_merge(
+      $this->ballots(11, [self::A, self::B, self::C]),
+      $this->ballots(7, [self::B, self::D]),
+      $this->ballots(3, [self::C, self::E]),
+      $this->ballots(2, [self::A, self::C]),
+      $this->ballots(2, [self::A])
+    );
+    $result = $this->runCount(4, [self::A, self::B, self::C, self::D, self::E], $ballots);
+
+    $this->assertEquals(6, $result['quota']);
+    $this->assertEquals([self::A, self::B, self::C, self::D], $result['elected']);
+    $this->assertFalse($result['tie_by_lot']);
+  }
+
+  /**
    * Many seats mean many surpluses passed on one after another, which must not
    * outgrow the numbers used for the transfer values.
    */
