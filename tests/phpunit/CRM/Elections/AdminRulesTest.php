@@ -209,7 +209,7 @@ class CRM_Elections_AdminRulesTest extends api_v3_ElectionBaseTestCase {
     $election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $election);
     $this->callAPISuccess('Election', 'create', ['id' => $election['id'], 'is_visible' => 1] + $election);
 
-    foreach ([['name' => 'Changed'], ['sortorder' => 9], ['quantity' => 4]] as $change) {
+    foreach ([['name' => 'Changed'], ['sortorder' => 9], ['quantity' => 4], ['counting_method' => 'senate']] as $change) {
       try {
         \Civi\Api4\ElectionPosition::update(FALSE)->addWhere('id', '=', $position['id'])->setValues($change)->execute();
         $this->fail('Changing ' . key($change) . ' of a started election must be refused.');

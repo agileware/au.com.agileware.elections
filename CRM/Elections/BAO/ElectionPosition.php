@@ -20,7 +20,7 @@ class CRM_Elections_BAO_ElectionPosition extends CRM_Elections_DAO_ElectionPosit
   /**
    * The fields that change what a position is. They are frozen once the election has started.
    */
-  const DEFINING_FIELDS = ['name', 'quantity', 'sortorder', 'description', 'election_id', 'write_ins_per_seat', 'position_type', 'pass_threshold', 'quorum_percent', 'resolution_text'];
+  const DEFINING_FIELDS = ['name', 'quantity', 'sortorder', 'description', 'election_id', 'write_ins_per_seat', 'position_type', 'pass_threshold', 'quorum_percent', 'resolution_text', 'counting_method'];
 
   /**
    * @return string[]
@@ -131,6 +131,9 @@ class CRM_Elections_BAO_ElectionPosition extends CRM_Elections_DAO_ElectionPosit
     }
     if ($field === 'pass_threshold') {
       return ($value === NULL || $value === '') ? '50' : (string) (float) $value;
+    }
+    if ($field === 'counting_method') {
+      return ($value === NULL || $value === '') ? self::$COUNTING_IRV : (string) $value;
     }
     if ($field === 'quorum_percent') {
       return ($value === NULL || $value === '' || (float) $value == 0) ? '' : (string) (float) $value;
