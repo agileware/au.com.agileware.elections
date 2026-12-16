@@ -8,12 +8,12 @@ class CRM_Elections_BAO_ElectionPosition extends CRM_Elections_DAO_ElectionPosit
   const TYPE_REFERENDUM = 'referendum';
 
   public static $COUNTING_IRV = 'irv';
-  public static $COUNTING_SENATE = 'senate';
+  public static $COUNTING_STV = 'stv';
 
   public static function getCountingMethods() {
     return [
       self::$COUNTING_IRV => E::ts('Instant-runoff (IRV)'),
-      self::$COUNTING_SENATE => E::ts('Senate count (STV)'),
+      self::$COUNTING_STV => E::ts('Single transferable vote (STV)'),
     ];
   }
 

@@ -400,12 +400,12 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
   }
 
   /**
-   * Test that a Senate count position elects a minority candidate with a quota.
+   * Test that an STV position elects a minority candidate with a quota.
    */
-  public function testSenateCountForPositionWithMultipleSeats() {
+  public function testStvCountForPositionWithMultipleSeats() {
     $this->electionPosition = $this->createElectionPosition($this->election, [
       'quantity' => 2,
-      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE,
+      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_STV,
     ]);
     $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
     $members = $this->createNominationForResults($this->electionPosition['id'], 4, 4);
@@ -434,7 +434,7 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
     $memberVotes[$voters[9]][] = $this->recordVote(2, $thirdCandidate['id']);
     $this->addMemberVotes($memberVotes);
     $this->election = $this->generateElectionResults($this->election);
-    $this->assertElectionPositionStatus(CRM_Elections_BAO_Election::$RESULTS_SENATE);
+    $this->assertElectionPositionStatus(CRM_Elections_BAO_Election::$RESULTS_STV);
 
     $this->assertRank($firstCandidate['id'], $this->electionPosition['id'], 1);
     $this->assertRank($thirdCandidate['id'], $this->electionPosition['id'], 2);
@@ -443,12 +443,12 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
   }
 
   /**
-   * Test that a Senate count position with as many seats as candidates elects them all.
+   * Test that an STV position with as many seats as candidates elects them all.
    */
-  public function testSenateCountWithEqualCandidatesAndSeats() {
+  public function testStvCountWithEqualCandidatesAndSeats() {
     $this->electionPosition = $this->createElectionPosition($this->election, [
       'quantity' => 2,
-      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE,
+      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_STV,
     ]);
     $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
     $members = $this->createNominationForResults($this->electionPosition['id'], 2, 2);
@@ -462,10 +462,10 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
   /**
    * A ranking that includes someone who is not on the count moves to the next choice, as in instant-runoff.
    */
-  public function testSenateCountClosesGapsLeftByPeopleNotOnTheCount() {
+  public function testStvCountClosesGapsLeftByPeopleNotOnTheCount() {
     $this->electionPosition = $this->createElectionPosition($this->election, [
       'quantity' => 1,
-      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE,
+      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_STV,
     ]);
     $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
     $members = $this->createNominationForResults($this->electionPosition['id'], 4, 4);
@@ -503,12 +503,12 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
   /**
    * A "Most votes win" election counts ticks, whatever the position's counting method says.
    */
-  public function testSenateCountIsIgnoredWhenMostVotesWin() {
+  public function testStvCountIsIgnoredWhenMostVotesWin() {
     $this->election['voting_method'] = CRM_Elections_VotingMethod::PLURALITY;
     $this->callAPISuccess('Election', 'create', $this->election);
     $this->electionPosition = $this->createElectionPosition($this->election, [
       'quantity' => 2,
-      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE,
+      'counting_method' => CRM_Elections_BAO_ElectionPosition::$COUNTING_STV,
     ]);
     $this->election = $this->editElectionByState(api_v3_ElectionBaseTestCase::$ELECTION_NOMINATION_IN_PROGRESS, $this->election);
     $members = $this->createNominationForResults($this->electionPosition['id'], 3, 3);

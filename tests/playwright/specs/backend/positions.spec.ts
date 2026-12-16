@@ -129,22 +129,22 @@ test.describe('Election positions (SearchKit list)', () => {
 });
 
 test.describe('Counting method', () => {
-  test('a position can choose the Senate count, and the list shows it', async ({ adminPage }) => {
+  test('a position can choose STV, and the list shows it', async ({ adminPage }) => {
     const id = createElection(nm('Positions counting'));
     await adminPage.goto(civiAdminUrl('civicrm/elections/positions/create', { reset: 1, eid: id }));
     await expect(adminPage.locator('#counting_method')).toHaveValue('irv');
     await adminPage.locator('#name').fill('Council');
     await adminPage.locator('#quantity').fill('2');
     await adminPage.locator('#sortorder').fill('1');
-    await adminPage.locator('#counting_method').selectOption('senate');
+    await adminPage.locator('#counting_method').selectOption('stv');
     await adminPage.getByRole('button', { name: 'Submit' }).click();
 
     const [position] = civiApi4<any[]>('ElectionPosition.get', { select: ['counting_method'], where: [['election_id', '=', id]] });
-    expect(position.counting_method).toBe('senate');
+    expect(position.counting_method).toBe('stv');
 
     await adminPage.goto(civiAdminUrl('civicrm/elections/positions', { reset: 1, eid: id }));
     await expect(adminPage.getByRole('columnheader', { name: 'Counting method' })).toBeVisible();
-    await expect(adminPage.locator('crm-search-display-table tbody tr').first()).toContainText('Senate count (STV)');
+    await expect(adminPage.locator('crm-search-display-table tbody tr').first()).toContainText('Single transferable vote (STV)');
   });
 
   test('the counting method field gives way to the question fields, like seats does', async ({ adminPage }) => {
@@ -167,11 +167,11 @@ test.describe('Counting method', () => {
     await expect(adminPage.locator('crm-search-display-table tbody tr').first()).toContainText('Council');
   });
 
-  test('a Senate count position elects by STV and says so on the results page', async ({ adminPage }) => {
+  test('an STV position elects and says so on the results page', async ({ adminPage }) => {
     const { groupId, ids } = createMembers(['Alpha', 'Beta', 'Gamma', 'Voter1', 'Voter2', 'Voter3']);
-    const id = createElection(nm('Positions senate results'), { groupId });
+    const id = createElection(nm('Positions STV results'), { groupId });
     const positionId = addPosition(id, 'Council', 1, 2);
-    civiApi4('ElectionPosition.update', { values: { counting_method: 'senate' }, where: [['id', '=', positionId]] });
+    civiApi4('ElectionPosition.update', { values: { counting_method: 'stv' }, where: [['id', '=', positionId]] });
     const nominationIds: Record<string, number> = {};
     for (const name of ['Alpha', 'Beta', 'Gamma']) {
       nominationIds[name] = addNomination(positionId, ids[name], { eligible: true, accepted: true });
@@ -194,7 +194,7 @@ test.describe('Counting method', () => {
     civiEval(`(new CRM_Elections_Helper_Results())->generateResult(${id}, 0);`);
 
     await adminPage.goto(civiAdminUrl('civicrm/elections/view', { reset: 1, eid: id }));
-    await expect(adminPage.locator('.election-result-position', { hasText: 'Council' })).toContainText('Elected by Senate count (proportional single transferable vote)');
+    await expect(adminPage.locator('.election-result-position', { hasText: 'Council' })).toContainText('Elected by single transferable vote (STV), a proportional count');
   });
 });
 

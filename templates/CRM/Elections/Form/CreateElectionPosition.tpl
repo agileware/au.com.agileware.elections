@@ -23,7 +23,7 @@
     <tr class="crm-create-election-position-form-block-counting-method election-position-only">
       <td class="label">{$form.counting_method.label}</td>
       <td>{$form.counting_method.html}
-				<p class="description">{ts}How votes are counted. The Senate count is a proportional method suited to positions with more than one seat.{/ts}</p></td>
+				<p class="description">{ts}How votes are counted. Single transferable vote is a proportional method suited to positions with more than one seat.{/ts}</p></td>
 		</tr>
     {/if}
     <tr class="crm-create-election-position-form-block-name">

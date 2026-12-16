@@ -3,9 +3,9 @@
 use PHPUnit\Framework\TestCase;
 
 /**
- * Hand-counted scenarios for the Senate (STV) count.
+ * Hand-counted scenarios for the STV count.
  */
-class CRM_Elections_Helper_SenateCountTest extends TestCase {
+class CRM_Elections_Helper_StvCountTest extends TestCase {
 
   const A = 1;
   const B = 2;
@@ -168,7 +168,7 @@ class CRM_Elections_Helper_SenateCountTest extends TestCase {
   }
 
   private function runCount($seats, $candidateIds, $ballots) {
-    $count = new CRM_Elections_Helper_SenateCount($seats, $candidateIds, $ballots);
+    $count = new CRM_Elections_Helper_StvCount($seats, $candidateIds, $ballots);
     return $count->run();
   }
 

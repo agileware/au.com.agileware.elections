@@ -18,12 +18,12 @@
     <p>{ts}Not all seats were filled for this position.{/ts}</p>
 {/if}
 
-{if $position.result_status == $resultStatuses.results_senate}
-    <p>{ts}Elected by Senate count (proportional single transferable vote).{/ts}</p>
+{if $position.result_status == $resultStatuses.results_stv}
+    <p>{ts}Elected by single transferable vote (STV), a proportional count.{/ts}</p>
 {/if}
 
-{if $position.result_status == $resultStatuses.results_senate_lot}
-    <p>{ts}Elected by Senate count (proportional single transferable vote). A tie was broken by random draw.{/ts}</p>
+{if $position.result_status == $resultStatuses.results_stv_lot}
+    <p>{ts}Elected by single transferable vote (STV), a proportional count. A tie was broken by random draw.{/ts}</p>
 {/if}
 
 {if $position.result_status == $resultStatuses.results_equal_seats}

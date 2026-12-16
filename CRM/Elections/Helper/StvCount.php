@@ -1,16 +1,16 @@
 <?php
 
 /**
- * Single transferable vote count following the Australian Senate rules
- * (Commonwealth Electoral Act 1918, s273): Droop quota, weighted inclusive
- * Gregory surplus transfers and exclusion of one candidate at a time.
+ * Single transferable vote (STV) count: Droop quota, Weighted Inclusive Gregory
+ * surplus transfers and exclusion of one candidate at a time.
  *
- * Transfer values are exact fractions, worked with bcmath because their
- * numerators and denominators outgrow PHP's integers after a few transfers. As
- * in the AEC count, the votes credited to a candidate by each transfer are
- * truncated to a whole number.
+ * A surplus is passed on by every ballot the elected candidate holds, each at
+ * the value it arrived with multiplied by surplus / votes. Transfer values are
+ * exact fractions, worked with bcmath because their numerators and
+ * denominators outgrow PHP's integers after a few transfers. The votes
+ * credited to a candidate by each transfer are rounded down to a whole number.
  */
-class CRM_Elections_Helper_SenateCount {
+class CRM_Elections_Helper_StvCount {
 
   private $seats;
   private $candidateIds;

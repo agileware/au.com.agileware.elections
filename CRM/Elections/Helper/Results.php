@@ -63,8 +63,8 @@ class CRM_Elections_Helper_Results {
       if (CRM_Elections_VotingMethod::forElection($electionId) === CRM_Elections_VotingMethod::PLURALITY) {
         $results = $this->generateResultsByPlurality($nominations, $seats);
       }
-      elseif (($position['counting_method'] ?? NULL) == CRM_Elections_BAO_ElectionPosition::$COUNTING_SENATE) {
-        $results = $this->generateSenateResults($nominations, $seats);
+      elseif (($position['counting_method'] ?? NULL) == CRM_Elections_BAO_ElectionPosition::$COUNTING_STV) {
+        $results = $this->generateStvResults($nominations, $seats);
       }
       else {
         $results = $this->generateResultsForNominations($nominations, $seats);
@@ -322,7 +322,7 @@ class CRM_Elections_Helper_Results {
     return $positionResults;
   }
 
-  private function generateSenateResults($nominations, $seats) {
+  private function generateStvResults($nominations, $seats) {
     if ($seats >= count($nominations)) {
       return $this->generateResultsForNominations($nominations, $seats);
     }
@@ -332,7 +332,7 @@ class CRM_Elections_Helper_Results {
       $ballots[$vote['member_id']][$vote['rank']] = $vote['election_nomination_id'];
     }
 
-    $count = new CRM_Elections_Helper_SenateCount($seats, array_keys($nominations), $ballots);
+    $count = new CRM_Elections_Helper_StvCount($seats, array_keys($nominations), $ballots);
     $result = $count->run();
 
     // Winners first, then candidates still in the count, then excluded candidates, last excluded first.
@@ -343,7 +343,7 @@ class CRM_Elections_Helper_Results {
     }
 
     return [
-      'status' => $result['tie_by_lot'] ? CRM_Elections_BAO_Election::$RESULTS_SENATE_LOT : CRM_Elections_BAO_Election::$RESULTS_SENATE,
+      'status' => $result['tie_by_lot'] ? CRM_Elections_BAO_Election::$RESULTS_STV_LOT : CRM_Elections_BAO_Election::$RESULTS_STV,
       'candidateranks' => $candidateRanks,
     ];
   }
