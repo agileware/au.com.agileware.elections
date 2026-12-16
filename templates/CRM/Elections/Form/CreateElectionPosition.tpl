@@ -34,7 +34,7 @@
             <li>{ts}When there are no spare votes to move, the candidate with the fewest drops out and their ballots move to the next choice at the value they had.{/ts}</li>
             <li>{ts}This repeats until every seat is filled, or only as many candidates remain as there are seats left.{/ts}</li>
           </ol>
-          <p>{ts}Parts of a vote are rounded down. Ties are settled by earlier rounds. If none separates them, a tie for the last seat is shown as tied, and any other tie is drawn by lot.{/ts}</p>
+          <p>{ts}Parts of a vote are rounded down. Ties are settled by earlier rounds. If none separates them, a tie for the last seat is shown as tied, and any other tie is drawn by lot. The results show every step.{/ts}</p>
         </details></td>
 		</tr>
     {/if}

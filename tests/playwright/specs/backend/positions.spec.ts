@@ -1,4 +1,5 @@
 import { test, expect, civiAdminUrl, expectNoPhpOutput } from '../../fixtures/base';
+import { frontUrl } from '../../fixtures/cms';
 import { civiApi4, civiEval } from '../../fixtures/civi';
 import { addNomination, addPosition, createElection, createMembers, day, nm, positionNames, removeRunData, removeRunMembers, startElection } from '../../fixtures/data';
 
@@ -167,7 +168,7 @@ test.describe('Counting method', () => {
     await expect(adminPage.locator('crm-search-display-table tbody tr').first()).toContainText('Council');
   });
 
-  test('an STV position elects and says so on the results page', async ({ adminPage }) => {
+  test('an STV position elects and says so on the results page', async ({ adminPage, browser, baseURL }) => {
     const { groupId, ids } = createMembers(['Alpha', 'Beta', 'Gamma', 'Voter1', 'Voter2', 'Voter3']);
     const id = createElection(nm('Positions STV results'), { groupId });
     const positionId = addPosition(id, 'Council', 1, 2);
@@ -195,6 +196,26 @@ test.describe('Counting method', () => {
 
     await adminPage.goto(civiAdminUrl('civicrm/elections/view', { reset: 1, eid: id }));
     await expect(adminPage.locator('.election-result-position', { hasText: 'Council' })).toContainText('Elected by single transferable vote (STV), a proportional count');
+
+    // The count record is a page of its own, linked from the results.
+    await expect(adminPage.locator('.election-count-record')).toHaveCount(0);
+    await adminPage.getByRole('link', { name: 'How the result for Council was reached' }).click();
+    const record = adminPage.locator('.election-count-record');
+    await expect(record).toContainText('Votes needed to win a seat (the quota): 2.');
+    await expect(record.getByRole('heading', { name: 'Step 1: First choices' })).toBeVisible();
+    await expectNoPhpOutput(adminPage);
+
+    // People on a personal link can read it; someone with neither a login nor a link cannot.
+    civiApi4('Election.update', { values: { allow_checksum_access: true }, where: [['id', '=', id]] });
+    const checksum = civiEval(`echo CRM_Contact_BAO_Contact_Utils::generateChecksum(${ids['Voter1']});`).trim();
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL });
+    const page = await visitor.newPage();
+    await page.goto(frontUrl('civicrm/elections/count', { reset: 1, eid: id, cid: ids['Voter1'], cs: checksum }));
+    await expect(page.locator('.election-count-record')).toContainText('Step 1: First choices');
+    await visitor.clearCookies();
+    await page.goto(frontUrl('civicrm/elections/count', { reset: 1, eid: id }));
+    await expect(page.locator('.election-count-record')).toHaveCount(0);
+    await visitor.close();
   });
 });
 

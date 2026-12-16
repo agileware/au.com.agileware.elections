@@ -59,6 +59,10 @@ class CRM_Elections_Helper_Integrity {
       SELECT CONCAT("p:", p.id, ":", IFNULL(p.result_status, ""))
       FROM civicrm_election_position p
       WHERE p.election_id = %1
+      UNION ALL
+      SELECT CONCAT("c:", p.id, ":", SHA2(p.count_record, 256))
+      FROM civicrm_election_position p
+      WHERE p.election_id = %1 AND p.count_record IS NOT NULL
     ', [1 => [(int) $electionId, 'Integer']]);
     $lines = [];
     while ($dao->fetch()) {

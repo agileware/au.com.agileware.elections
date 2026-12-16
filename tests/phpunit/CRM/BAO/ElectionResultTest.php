@@ -440,6 +440,19 @@ class CRM_BAO_ElectionResultTest extends api_v3_ElectionBaseTestCase {
     $this->assertRank($thirdCandidate['id'], $this->electionPosition['id'], 2);
     $this->assertRank($secondCandidate['id'], $this->electionPosition['id'], 3);
     $this->assertRank($fourthCandidate['id'], $this->electionPosition['id'], 4);
+
+    $record = json_decode($this->getElectionPositionById($this->electionPosition['id'])['count_record'], TRUE);
+    $this->assertEquals([2, 4, 10], [$record['seats'], $record['quota'], $record['ballots']]);
+    $this->assertSame('first', $record['counts'][0]['type']);
+    $this->assertSame('ok', CRM_Elections_Helper_Integrity::verify($this->election['id'])['status']);
+
+    $results = CRM_Elections_BAO_ElectionResult::getResultsAndSummary($this->election['id']);
+    $steps = $results[$this->electionPosition['id']]['count_steps']['steps'];
+    $this->assertSame('First choices', $steps[0]['title']);
+    $this->assertCount(4, $steps[0]['rows']);
+
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_election_position SET count_record = REPLACE(count_record, \'"quota":4\', \'"quota":5\') WHERE id = %1', [1 => [$this->electionPosition['id'], 'Integer']]);
+    $this->assertSame('mismatch', CRM_Elections_Helper_Integrity::verify($this->election['id'])['status'], 'A changed count record is found.');
   }
 
   /**

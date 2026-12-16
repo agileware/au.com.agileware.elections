@@ -50,7 +50,7 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
     $this->assertEquals(self::A, $result['elected'][0]);
     $this->assertEqualsCanonicalizing([self::A, self::C, self::D], $result['elected']);
     $this->assertEquals([self::E, self::B], $result['excluded']);
-    $this->assertSame([], $result['draws'], 'Ordering tied winners needs no draw.');
+    $this->assertSame([], $this->draws($result), 'Ordering tied winners needs no draw.');
   }
 
   /**
@@ -121,7 +121,7 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
 
     $this->assertEquals([self::C], $result['elected']);
     $this->assertSame([], $result['tied']);
-    $draws = $result['draws'];
+    $draws = $this->draws($result);
     $this->assertCount(1, $draws);
     $this->assertSame('exclude', $draws[0]['purpose']);
     $this->assertEquals([self::A, self::B], $draws[0]['between']);
@@ -142,7 +142,30 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
     $this->assertEquals([self::A], $result['elected']);
     $this->assertEquals([self::B, self::C], $result['tied']);
     $this->assertSame([], $result['excluded']);
-    $this->assertSame([], $result['draws']);
+    $this->assertSame([], $this->draws($result));
+  }
+
+  /**
+   * The record holds each step with the votes after it.
+   */
+  public function testEveryCountIsRecorded() {
+    $ballots = array_merge(
+      $this->ballots(6, [self::A, self::B]),
+      $this->ballots(2, [self::C]),
+      $this->ballots(1, [self::D, self::C])
+    );
+    $result = $this->runCount(2, [self::A, self::B, self::C, self::D], $ballots);
+
+    $this->assertEquals(9, $result['ballots']);
+    // D is excluded, which leaves B and C for one seat, so the higher is elected.
+    $this->assertEquals(['first', 'surplus', 'exclude', 'final'], array_column($result['counts'], 'type'));
+    $this->assertEquals([self::C], $result['counts'][3]['elected']);
+    [$first, $surplus] = $result['counts'];
+    $this->assertEquals([self::A], $first['elected']);
+    $this->assertEquals([self::A => 6, self::C => 2, self::D => 1], $first['received']);
+    $this->assertEquals([2, 6], [$surplus['surplus'], $surplus['of']]);
+    $this->assertEquals([self::B => 6], $surplus['received']);
+    $this->assertEquals([self::A => 4, self::B => 2, self::C => 2, self::D => 1], $surplus['votes']);
   }
 
   /**
@@ -207,6 +230,10 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
     $result = $this->runCount(9, $candidateIds, $ballots);
 
     $this->assertCount(9, array_unique($result['elected']));
+  }
+
+  private function draws($result) {
+    return array_merge(...array_column($result['counts'], 'draws'));
   }
 
   private function runCount($seats, $candidateIds, $ballots) {

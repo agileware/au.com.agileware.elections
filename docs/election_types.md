@@ -49,7 +49,13 @@ Transfer values are kept as exact fractions, and the votes each candidate receiv
 Candidates with equal votes are separated by the most recent earlier round where their votes differed. If no round separates them:
 
 - **A tie for the last seat** is not broken. The tied candidates are listed with a **Tied** badge and the organisation decides.
-- **A tie over who to exclude**, or whose equal surplus moves first, is drawn by lot, as the Australian Senate rules do.
+- **A tie over who to exclude**, or whose equal surplus moves first, is drawn by lot, as the Australian Senate rules do. Each draw is shown in the count record.
+
+### The count record
+
+Under each STV position on the results page, **How the result for ... was reached** opens the count record on its own page. It shows the quota and, for every step, what moved, each candidate's votes, the votes not passed on, who was elected or excluded, and any draw. A returning officer can follow it to check the result. It shows totals only, never how one person voted, though in a very small election totals can suggest it. The record is covered by the same fingerprint as the results, so a later change to it is found.
+
+The draw is made once, when the results are generated, so counting the same ballots again could draw differently. The record of the generated results is the official one.
 
 This is not the count used for the Australian Senate, which gives every ballot in a surplus the same transfer value, whatever it was worth on arrival. If your constitution requires the Senate rules, do not use this method.
 

@@ -13,6 +13,7 @@
  * Candidates with equal votes are separated by the most recent count at which
  * they differed. Where none does, the last seat is left tied, and any other
  * choice (who to exclude, which equal surplus moves first) is drawn by lot.
+ * Every count and draw is recorded, so the result can be checked by hand.
  */
 class CRM_Elections_Helper_StvCount {
 
@@ -31,7 +32,9 @@ class CRM_Elections_Helper_StvCount {
    * Elected candidates whose surplus has not moved yet, grouped by the count that elected them, oldest first.
    */
   private $pendingSurpluses = [];
+  private $counts = [];
   private $draws = [];
+  private $action = [];
   private $tied = [];
 
   /**
@@ -58,8 +61,9 @@ class CRM_Elections_Helper_StvCount {
    *
    * @return array
    *   'elected' candidate IDs in order, 'tied' candidate IDs left level for the
-   *   remaining seats, 'continuing' and 'excluded' candidate IDs, the 'quota'
-   *   and any 'draws' made.
+   *   remaining seats, 'continuing' and 'excluded' candidate IDs, the 'quota',
+   *   the number of 'ballots' counted and the 'counts': what happened at each
+   *   step, with every candidate's votes after it.
    */
   public function run() {
     $this->quota = intdiv(count($this->ballots), $this->seats + 1) + 1;
@@ -110,7 +114,8 @@ class CRM_Elections_Helper_StvCount {
       'continuing' => $this->orderByVotes(array_values(array_diff($this->getContinuing(), $this->tied))),
       'excluded' => $this->excluded,
       'quota' => $this->quota,
-      'draws' => $this->draws,
+      'ballots' => count($this->ballots),
+      'counts' => $this->counts,
     ];
   }
 
@@ -120,6 +125,10 @@ class CRM_Elections_Helper_StvCount {
   private function electRemaining($candidateIds) {
     foreach ($candidateIds as $candidateId) {
       $this->elect($candidateId);
+    }
+    if ($candidateIds || $this->tied) {
+      $this->counts[] = ['type' => 'final', 'elected' => $candidateIds, 'tied' => $this->tied, 'draws' => $this->draws];
+      $this->draws = [];
     }
   }
 
@@ -149,6 +158,7 @@ class CRM_Elections_Helper_StvCount {
       ];
       $this->votes[$candidateId] = count($ballotIndexes);
     }
+    $this->action = ['type' => 'first', 'received' => array_map('count', $firstPreferences)];
     $this->endCount();
   }
 
@@ -172,7 +182,8 @@ class CRM_Elections_Helper_StvCount {
           'value' => $this->multiply($parcel['value'], [$surplus, $total]),
         ];
       }
-      $this->transfer($reduced);
+      $this->action = ['type' => 'surplus', 'candidate' => $candidateId, 'surplus' => $surplus, 'of' => $total];
+      $this->action['received'] = $this->transfer($reduced);
       $this->endCount();
     }
   }
@@ -198,9 +209,24 @@ class CRM_Elections_Helper_StvCount {
     });
     $this->parcels[$candidateId] = [];
 
+    // A candidate with no ballots is still a step in the record.
+    if (empty($groups)) {
+      $groups = [['ballots' => [], 'value' => [1, 1]]];
+    }
+    $remaining = count($groups);
     foreach ($groups as $group) {
       $this->votes[$candidateId] -= $this->floor($this->multiply([count($group['ballots']), 1], $group['value']));
-      $this->transfer([$group]);
+      $this->action = [
+        'type' => 'exclude',
+        'candidate' => $candidateId,
+        'value' => implode('/', $group['value']),
+        'papers' => count($group['ballots']),
+      ];
+      $this->action['received'] = $this->transfer([$group]);
+      // Any fraction left behind goes with the last of the ballots.
+      if (--$remaining == 0) {
+        $this->votes[$candidateId] = 0;
+      }
       $this->endCount();
       if (count($this->elected) >= $this->seats) {
         break;
@@ -212,9 +238,13 @@ class CRM_Elections_Helper_StvCount {
   /**
    * Pass ballots to their next continuing preference, crediting each
    * receiving candidate with the truncated value of the ballots received.
+   *
+   * @return int[]
+   *   Number of ballots received, keyed by candidate ID.
    */
   private function transfer($parcels) {
     $received = [];
+    $papers = [];
     foreach ($parcels as $parcel) {
       $byCandidate = [];
       foreach ($parcel['ballots'] as $ballotIndex) {
@@ -228,6 +258,7 @@ class CRM_Elections_Helper_StvCount {
           'ballots' => $ballotIndexes,
           'value' => $parcel['value'],
         ];
+        $papers[$candidateId] = ($papers[$candidateId] ?? 0) + count($ballotIndexes);
         $value = $this->multiply([count($ballotIndexes), 1], $parcel['value']);
         $received[$candidateId] = isset($received[$candidateId]) ? $this->add($received[$candidateId], $value) : $value;
       }
@@ -236,6 +267,7 @@ class CRM_Elections_Helper_StvCount {
     foreach ($received as $candidateId => $value) {
       $this->votes[$candidateId] += $this->floor($value);
     }
+    return $papers;
   }
 
   private function getNextContinuing($ballot) {
@@ -248,7 +280,7 @@ class CRM_Elections_Helper_StvCount {
   }
 
   /**
-   * Record the tally for tie breaking and elect anyone who reached a quota.
+   * Record the tally and elect anyone who reached a quota.
    */
   private function endCount() {
     $this->history[] = $this->votes;
@@ -266,6 +298,8 @@ class CRM_Elections_Helper_StvCount {
     if ($electedNow) {
       $this->pendingSurpluses[] = $electedNow;
     }
+    $this->counts[] = $this->action + ['votes' => $this->votes, 'elected' => $electedNow, 'draws' => $this->draws];
+    $this->draws = [];
   }
 
   private function elect($candidateId) {

@@ -139,6 +139,14 @@
     <access_callback>CRM_Elections_Permission::check</access_callback>
   </item>
   <item>
+    <path>civicrm/elections/count</path>
+    <page_callback>CRM_Elections_Page_CountRecord</page_callback>
+    <title>Count Record</title>
+    <access_arguments>view Elections</access_arguments>
+    <is_public>true</is_public>
+    <access_callback>CRM_Elections_Permission::check</access_callback>
+  </item>
+  <item>
     <path>civicrm/elections/nominations/reject</path>
     <page_callback>CRM_Elections_Form_RejectNomination</page_callback>
     <title>Decline Nomination</title>

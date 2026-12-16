@@ -159,6 +159,13 @@ return [
         'on_delete' => 'CASCADE',
       ],
     ],
+    'count_record' => [
+      'title' => E::ts('Count Record'),
+      'sql_type' => 'longtext',
+      'input_type' => NULL,
+      'description' => E::ts('JSON of each step of the count, written when results are generated. Never shows how anyone voted.'),
+      'add' => '2.3',
+    ],
     'counting_method' => [
       'title' => E::ts('Counting Method'),
       'sql_type' => 'varchar(32)',

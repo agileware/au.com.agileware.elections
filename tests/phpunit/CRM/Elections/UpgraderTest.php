@@ -293,12 +293,13 @@ class CRM_Elections_UpgraderTest extends \PHPUnit\Framework\TestCase implements 
   }
 
   public function testUpgrade20140AddsCountingMethodWithInstantRunoffDefault() {
-    CRM_Core_DAO::executeQuery('ALTER TABLE civicrm_election_position DROP COLUMN counting_method');
+    CRM_Core_DAO::executeQuery('ALTER TABLE civicrm_election_position DROP COLUMN counting_method, DROP COLUMN count_record');
     try {
       $this->assertTrue($this->upgrader()->upgrade_20140());
       $this->assertTrue(CRM_Core_BAO_SchemaHandler::checkIfFieldExists('civicrm_election_position', 'counting_method'));
       // A position made before this step keeps behaving as before: instant-runoff.
       $this->assertEquals('irv', $this->columnDefault('civicrm_election_position', 'counting_method'));
+      $this->assertTrue(CRM_Core_BAO_SchemaHandler::checkIfFieldExists('civicrm_election_position', 'count_record'));
       $this->assertTrue($this->upgrader()->upgrade_20140(), 'It can run again');
     }
     finally {
