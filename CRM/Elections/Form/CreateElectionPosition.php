@@ -55,6 +55,7 @@ class CRM_Elections_Form_CreateElectionPosition extends CRM_Elections_Form_Base 
     $default['write_ins_per_seat'] = 0;
     $default['position_type'] = CRM_Elections_BAO_ElectionPosition::TYPE_ELECTION;
     $default['pass_threshold_choice'] = '50';
+    $default['counting_method'] = CRM_Elections_BAO_ElectionPosition::$COUNTING_IRV;
     if ($this->epId) {
       $this->electionPosition = civicrm_api3('ElectionPosition', 'get', [
         'id'         => $this->epId,
@@ -80,6 +81,7 @@ class CRM_Elections_Form_CreateElectionPosition extends CRM_Elections_Form_Base 
         foreach (CRM_Elections_BAO_ElectionPosition::getOptions($this->epId) as $option) {
           $default[$option['kind'] . '_label'] = $option['label'];
         }
+        $default['counting_method'] = $this->electionPosition['counting_method'];
         $default['description']   = (!empty($this->electionPosition['description'])) ? $this->electionPosition['description'] : '';
 
       }
@@ -113,6 +115,10 @@ class CRM_Elections_Form_CreateElectionPosition extends CRM_Elections_Form_Base 
     $this->add('text', 'quantity', E::ts('Seats'), ['size' => 15], TRUE);
     $this->add('text', 'sortorder', E::ts('Order on the ballot'), ['size' => 15], TRUE);
     $this->add('select', 'position_type', E::ts('Position type'), CRM_Elections_BAO_ElectionPosition::getTypes(), TRUE);
+    // "Most votes win" elections have no preferences to count, so there is nothing to choose.
+    if (CRM_Elections_VotingMethod::forElection($this->eId) !== CRM_Elections_VotingMethod::PLURALITY) {
+      $this->add('select', 'counting_method', E::ts('Counting method'), CRM_Elections_BAO_ElectionPosition::getCountingMethods(), TRUE);
+    }
     $this->add('text', 'yes_label', E::ts('Wording for Yes'), ['size' => 25, 'maxlength' => 255]);
     $this->add('text', 'no_label', E::ts('Wording for No'), ['size' => 25, 'maxlength' => 255]);
     $this->add('text', 'abstain_label', E::ts('Wording for Abstain'), ['size' => 25, 'maxlength' => 255]);
@@ -153,6 +159,10 @@ class CRM_Elections_Form_CreateElectionPosition extends CRM_Elections_Form_Base 
       $this->_errors['sortorder'] = E::ts('Order on the ballot must be a whole number of 1 or more.');
     }
 
+    if (isset($values['counting_method']) && !array_key_exists($values['counting_method'], CRM_Elections_BAO_ElectionPosition::getCountingMethods())) {
+      $this->_errors['counting_method'] = E::ts('Select a counting method.');
+    }
+
     return parent::validate();
   }
 
@@ -175,6 +185,11 @@ class CRM_Elections_Form_CreateElectionPosition extends CRM_Elections_Form_Base 
       'election_id'  => $this->eId,
       'created_by'   => CRM_Core_Session::singleton()->getLoggedInContactID(),
     ];
+
+    // Left out when the field is not on the form: a new position gets the default, an existing one keeps its value.
+    if (isset($values['counting_method'])) {
+      $params['counting_method'] = $values['counting_method'];
+    }
 
     $successMessage = E::ts('Position added.');
     $electionPosition = NULL;

@@ -12,6 +12,7 @@ To add a position, you need to have CiviCRM admin access and follow these steps:
 -  **Position type**: *Position* (people stand for it) or *Question* (a yes or no question, see [Referendum questions](admin_referendum.md))  
 -  **Seats**: The total number seats available for the position  
 ![The Add Position form with the number of seats filled in](images/admin_add/03.png)  
+-  **Counting method**: How votes are counted for the position. **Instant-runoff (IRV)** is the default. **Single transferable vote (STV)** is a proportional method suited to positions with more than one seat, see [how the votes are counted](election_types.md#counting-method-for-a-position). The field is shown only for ranked choice elections.
 -  **Order on the ballot**: The position's order relative to other positions, for example when listing positions for nomination, voting and results. Positions can also be reordered afterwards - see [How to reorder positions](admin_reorder_positions.md).
 -  **Write-ins per seat**: How many people a voter may write in for each seat, from 0 to 10. 0 (the default) means write-ins are off for this position. See [Write-ins](admin_write_ins.md).
 -  **Description**: A short description of the position  

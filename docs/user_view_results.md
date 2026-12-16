@@ -14,6 +14,7 @@ The results page is titled "Results for" followed by the election's name, and sh
 - **Winner by clear majority**: the winning candidate(s) received an outright majority of votes once preferences were distributed.
 - **Elected by the most votes**: (elections counted by most votes) the candidates with the most votes fill the seats.
 - **The result was a tie...**: the candidates were level across the last seat, so every tied candidate is listed with a **Tied** badge and none is chosen over the others. Candidates who clearly won keep the **Winner** badge.
+- **Elected by single transferable vote (STV), a proportional count**: (positions using [STV](election_types.md#counting-method-for-a-position)) the candidate reached a quota of votes, or was elected once enough other candidates were excluded. A tie for the last seat shows the candidates as **Tied**. **How the result for ... was reached** opens the count record, with every step of the count.
 - **The number of candidates equals the number of seats**: all of the candidates are elected.
 - **Not all seats were filled for this position**: there were not enough eligible candidates to fill every seat for the position.
 - **There are not enough candidates for this position to generate a result**: no candidates had accepted their nomination for this position.

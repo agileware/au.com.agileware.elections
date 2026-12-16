@@ -50,6 +50,7 @@ class CRM_Elections_BAO_ElectionResult extends CRM_Elections_DAO_ElectionResult 
       $positions[$positionId]['candidates'] = self::getCandidateNominations($positionId);
       $positions[$positionId]['results']    = self::getResultsForPosition($positionId);
       $positions[$positionId]['ranks']      = self::getRanksForPosition($positions[$positionId]['results'], $positions[$positionId]['candidates'], $position['quantity']);
+      $positions[$positionId]['count_steps'] = CRM_Elections_Helper_StvRecord::forDisplay($position['count_record'] ?? NULL, $positions[$positionId]['candidates']);
     }
   }
 

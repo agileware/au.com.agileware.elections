@@ -159,6 +159,26 @@ return [
         'on_delete' => 'CASCADE',
       ],
     ],
+    'count_record' => [
+      'title' => E::ts('Count Record'),
+      'sql_type' => 'longtext',
+      'input_type' => NULL,
+      'description' => E::ts('JSON of each step of the count, written when results are generated. Never shows how anyone voted.'),
+      'add' => '2.3',
+    ],
+    'counting_method' => [
+      'title' => E::ts('Counting Method'),
+      'sql_type' => 'varchar(32)',
+      'input_type' => 'Select',
+      'required' => TRUE,
+      'description' => E::ts('Method used to count votes for this position.'),
+      'add' => '2.3',
+      'default' => 'irv',
+      'pseudoconstant' => [
+        'callback' => 'CRM_Elections_BAO_ElectionPosition::getCountingMethods',
+      ],
+      'usage' => ['export'],
+    ],
     'result_status' => [
       'title' => E::ts('Result Status'),
       'sql_type' => 'varchar(255)',

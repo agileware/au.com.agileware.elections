@@ -60,6 +60,9 @@
                 {/foreach}
                 </div>
         {/if}
+        {if !empty($position.count_steps)}
+            <p class="election-count-link"><a href="{crmURL p="civicrm/elections/count" q="`$checksum_query['query']`"}#position-{$position.id}">{ts 1=$position.name|escape}How the result for %1 was reached{/ts}</a></p>
+        {/if}
       {/if}
     {/foreach}
     {include file="CRM/Elections/Page/ResultsFooter.tpl"}

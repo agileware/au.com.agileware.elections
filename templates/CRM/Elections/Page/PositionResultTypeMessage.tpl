@@ -18,6 +18,14 @@
     <p>{ts}Not all seats were filled for this position.{/ts}</p>
 {/if}
 
+{if $position.result_status == $resultStatuses.results_stv}
+    <p>{ts}Elected by single transferable vote (STV), a proportional count.{/ts}</p>
+{/if}
+
+{if $position.result_status == $resultStatuses.results_stv_tie}
+    <p>{ts}Counted by single transferable vote (STV). The last seats were tied, so the tied candidates are listed and none of them is chosen over the others.{/ts}</p>
+{/if}
+
 {if $position.result_status == $resultStatuses.results_equal_seats}
     <p>{ts}The number of candidates equals the number of seats, so all of them are elected.{/ts}</p>
 {/if}

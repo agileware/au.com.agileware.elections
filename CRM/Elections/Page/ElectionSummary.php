@@ -7,6 +7,18 @@ class CRM_Elections_Page_ElectionSummary extends CRM_Elections_Page_Base {
   private $isElectionAdmin = FALSE;
   private $election = NULL;
 
+  protected function titleFor($electionName) {
+    return E::ts('Election Summary for %1', [1 => $electionName]);
+  }
+
+  protected function shortTitle() {
+    return E::ts('Election Summary');
+  }
+
+  protected function positions($electionId) {
+    return CRM_Elections_BAO_ElectionResult::getResultsAndSummary($electionId, TRUE);
+  }
+
   public function run() {
     $this->eId = retrieveElectionIdFromUrl($this);
     hideNonRequiredItemsOnPage($this);
@@ -36,14 +48,14 @@ class CRM_Elections_Page_ElectionSummary extends CRM_Elections_Page_Base {
       return;
     }
 
-    CRM_Utils_System::setTitle(E::ts('Election Summary for %1', [1 => $this->election->name]));
+    CRM_Utils_System::setTitle($this->titleFor($this->election->name));
 
     if (!$this->election->isResultsOut) {
       $this->assignBackToElection($this->eId);
       throwAccessDeniedException($this, E::ts('The results are not published yet. They will be published on %1.', [1 => CRM_Utils_Date::customFormat($this->election->result_date)]), [
         'return_button_text' => E::ts('Back to the election'),
         'return_button_action' => $this->getTemplateVars('backToElectionUrl'),
-        'title' => E::ts('Election Summary'),
+        'title' => $this->shortTitle(),
         'kind' => 'status',
       ]);
       parent::run();
@@ -51,8 +63,7 @@ class CRM_Elections_Page_ElectionSummary extends CRM_Elections_Page_Base {
     }
 
     $this->assign('election', $this->election);
-    $positions = CRM_Elections_BAO_ElectionResult::getResultsAndSummary($this->election->id, TRUE);
-    $this->assign('positions', $positions);
+    $this->assign('positions', $this->positions($this->election->id));
     $this->assign('resultStatuses', CRM_Elections_BAO_Election::getResultStatues());
 
     $this->assign('checksum_query', [

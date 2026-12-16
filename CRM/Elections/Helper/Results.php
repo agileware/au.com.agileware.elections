@@ -52,6 +52,7 @@ class CRM_Elections_Helper_Results {
 
     $resultStatus = NULL;
     $candidateRanks = [];
+    $record = NULL;
 
     $seats = $position['quantity'];
 
@@ -59,18 +60,26 @@ class CRM_Elections_Helper_Results {
       $resultStatus = CRM_Elections_BAO_Election::$RESULTS_NO_NOMINATIONS;
     }
     else {
-      $results = (CRM_Elections_VotingMethod::forElection($electionId) === CRM_Elections_VotingMethod::PLURALITY)
-        ? $this->generateResultsByPlurality($nominations, $seats)
-        : $this->generateResultsForNominations($nominations, $seats);
+      // The counting method of a position applies to ranked choice elections only: ticks have no preferences.
+      if (CRM_Elections_VotingMethod::forElection($electionId) === CRM_Elections_VotingMethod::PLURALITY) {
+        $results = $this->generateResultsByPlurality($nominations, $seats);
+      }
+      elseif (($position['counting_method'] ?? NULL) == CRM_Elections_BAO_ElectionPosition::$COUNTING_STV) {
+        $results = $this->generateStvResults($nominations, $seats);
+      }
+      else {
+        $results = $this->generateResultsForNominations($nominations, $seats);
+      }
 
       $resultStatus = $results['status'];
       $candidateRanks = $results['candidateranks'];
+      $record = $results['record'] ?? NULL;
     }
 
-    $this->saveResultAndAssignRanks($resultStatus, $candidateRanks, $positionId, $electionId);
+    $this->saveResultAndAssignRanks($resultStatus, $candidateRanks, $positionId, $electionId, $record);
   }
 
-  private function saveResultAndAssignRanks($status, $ranks, $positionId, $electionId) {
+  private function saveResultAndAssignRanks($status, $ranks, $positionId, $electionId, $record = NULL) {
     foreach ($ranks as $nominationId => $rank) {
       civicrm_api3('ElectionResult', 'create', [
         'rank' => $rank,
@@ -79,11 +88,15 @@ class CRM_Elections_Helper_Results {
       ]);
     }
 
-    civicrm_api3('ElectionPosition', 'create', [
+    $values = [
       'id'            => $positionId,
       'election_id'   => $electionId,
       'result_status' => $status,
-    ]);
+    ];
+    if ($record) {
+      $values['count_record'] = json_encode($record);
+    }
+    civicrm_api3('ElectionPosition', 'create', $values);
   }
 
   private function getVotesByNominationIds($nominationIds) {
@@ -313,6 +326,48 @@ class CRM_Elections_Helper_Results {
     ];
 
     return $positionResults;
+  }
+
+  private function generateStvResults($nominations, $seats) {
+    if ($seats >= count($nominations)) {
+      return $this->generateResultsForNominations($nominations, $seats);
+    }
+
+    $ballots = [];
+    foreach ($this->compactRanks($this->getVotesByNominationIds(array_keys($nominations))) as $vote) {
+      $ballots[$vote['member_id']][$vote['rank']] = $vote['election_nomination_id'];
+    }
+
+    $count = new CRM_Elections_Helper_StvCount($seats, array_keys($nominations), $ballots);
+    $result = $count->run();
+
+    // Winners first, then candidates tied for the remaining seats (who share a rank), then candidates still in the
+    // count, then excluded candidates, last excluded first.
+    $candidateRanks = [];
+    $rank = 1;
+    foreach ($result['elected'] as $nominationId) {
+      $candidateRanks[$nominationId] = $rank++;
+    }
+    if ($result['tied']) {
+      foreach ($result['tied'] as $nominationId) {
+        $candidateRanks[$nominationId] = $rank;
+      }
+      $rank++;
+    }
+    foreach (array_merge($result['continuing'], array_reverse($result['excluded'])) as $nominationId) {
+      $candidateRanks[$nominationId] = $rank++;
+    }
+
+    return [
+      'status' => $result['tied'] ? CRM_Elections_BAO_Election::$RESULTS_STV_TIE : CRM_Elections_BAO_Election::$RESULTS_STV,
+      'candidateranks' => $candidateRanks,
+      'record' => [
+        'seats' => (int) $seats,
+        'quota' => $result['quota'],
+        'ballots' => $result['ballots'],
+        'counts' => $result['counts'],
+      ],
+    ];
   }
 
   public function generateResult($electionId, $anonymizeVotes) {

@@ -49,7 +49,7 @@ Each election has its own settings, so a large annual election and a small works
 **How votes are cast and counted**
 
   * **Ranked choice** (instant-runoff) or **most votes win**.
-  * One or more seats for each position.
+  * One or more seats for each position, with each position able to choose instant-runoff or the proportional **single transferable vote** (STV) for multi-seat elections.
   * **Yes or no questions** (referendum questions) on the same ballot, with your own wording (For and Against, Approve and Reject), an optional Abstain, a pass threshold from a simple majority to two thirds or any percentage, a quorum, and the full resolution text.
   * Allow or disallow changing a vote.
 

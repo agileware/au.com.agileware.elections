@@ -19,6 +19,25 @@
       <td>{$form.quantity.html}
 				<p class="description">{ts}The number of people to be elected to this position.{/ts}</p></td>
 		</tr>
+    {if !empty($form.counting_method)}
+    <tr class="crm-create-election-position-form-block-counting-method election-position-only">
+      <td class="label">{$form.counting_method.label}</td>
+      <td>{$form.counting_method.html}
+        <p class="description"><strong>{ts}Instant-runoff (IRV){/ts}</strong>: {ts}The candidate with the fewest votes drops out, and those ballots move to the next choice, until one candidate has more than half. Best for one seat, because any other seats go to the next highest and the result is not proportional.{/ts}</p>
+        <p class="description"><strong>{ts}Single transferable vote (STV){/ts}</strong>: {ts}A candidate is elected on reaching a set share of the votes, and votes they did not need move to voters' next choices. Best for several seats, so that different groups of voters are each represented.{/ts}</p>
+        <details class="description">
+          <summary>{ts}How the STV count works{/ts}</summary>
+          <ol style="list-style: decimal; padding-left: 2em;">
+            <li>{ts}The quota, the votes needed to win a seat, is the number of ballots divided by one more than the number of seats, rounded down, plus 1. With 100 ballots and 3 seats it is 26.{/ts}</li>
+            <li>{ts}Every ballot counts for its first choice. Anyone who reaches the quota is elected.{/ts}</li>
+            <li>{ts}Votes above the quota move on. All of that candidate's ballots go to their next choice at a reduced value: the value each had, multiplied by the spare votes and divided by the candidate's votes.{/ts} {ts}Spare votes move in the order candidates were elected, the largest first when several were elected at once.{/ts}</li>
+            <li>{ts}When there are no spare votes to move, the candidate with the fewest drops out and their ballots move to the next choice at the value they had.{/ts}</li>
+            <li>{ts}This repeats until every seat is filled, or only as many candidates remain as there are seats left.{/ts}</li>
+          </ol>
+          <p>{ts}Parts of a vote are rounded down. Ties are settled by earlier rounds. If none separates them, a tie for the last seat is shown as tied, and any other tie is drawn by lot. The results show every step.{/ts}</p>
+        </details></td>
+		</tr>
+    {/if}
     <tr class="crm-create-election-position-form-block-name">
       <td class="label">{$form.sortorder.label}</td>
       <td>{$form.sortorder.html}

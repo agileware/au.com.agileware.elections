@@ -1,8 +1,12 @@
 import { test, expect, civiAdminUrl, expectNoPhpOutput } from '../../fixtures/base';
-import { civiApi4 } from '../../fixtures/civi';
-import { addPosition, createElection, nm, positionNames, removeRunData, startElection } from '../../fixtures/data';
+import { frontUrl } from '../../fixtures/cms';
+import { civiApi4, civiEval } from '../../fixtures/civi';
+import { addNomination, addPosition, createElection, createMembers, day, nm, positionNames, removeRunData, removeRunMembers, startElection } from '../../fixtures/data';
 
-test.afterAll(() => removeRunData());
+test.afterAll(() => {
+  removeRunData();
+  removeRunMembers();
+});
 
 const listUrl = (electionId: number) => civiAdminUrl('civicrm/elections/positions', { reset: 1, eid: electionId });
 
@@ -122,6 +126,96 @@ test.describe('Election positions (SearchKit list)', () => {
     await adminPage.locator('.ui-dialog').getByRole('button', { name: 'Delete' }).click();
     await expect(adminPage.locator('crm-search-display-table tbody tr', { hasText: 'Copy of Chair' })).toHaveCount(0);
     expect(positionNames(id)).toEqual(['Chair']);
+  });
+});
+
+test.describe('Counting method', () => {
+  test('a position can choose STV, and the list shows it', async ({ adminPage }) => {
+    const id = createElection(nm('Positions counting'));
+    await adminPage.goto(civiAdminUrl('civicrm/elections/positions/create', { reset: 1, eid: id }));
+    await expect(adminPage.locator('#counting_method')).toHaveValue('irv');
+    await adminPage.locator('#name').fill('Council');
+    await adminPage.locator('#quantity').fill('2');
+    await adminPage.locator('#sortorder').fill('1');
+    await adminPage.locator('#counting_method').selectOption('stv');
+    await adminPage.getByRole('button', { name: 'Submit' }).click();
+
+    const [position] = civiApi4<any[]>('ElectionPosition.get', { select: ['counting_method'], where: [['election_id', '=', id]] });
+    expect(position.counting_method).toBe('stv');
+
+    await adminPage.goto(civiAdminUrl('civicrm/elections/positions', { reset: 1, eid: id }));
+    await expect(adminPage.getByRole('columnheader', { name: 'Counting method' })).toBeVisible();
+    await expect(adminPage.locator('crm-search-display-table tbody tr').first()).toContainText('Single transferable vote (STV)');
+  });
+
+  test('the counting method field gives way to the question fields, like seats does', async ({ adminPage }) => {
+    const id = createElection(nm('Positions counting question'));
+    await adminPage.goto(civiAdminUrl('civicrm/elections/positions/create', { reset: 1, eid: id }));
+    await expect(adminPage.locator('#counting_method')).toBeVisible();
+    await adminPage.locator('#position_type').selectOption('referendum');
+    await expect(adminPage.locator('#counting_method')).toBeHidden();
+  });
+
+  test('a "Most votes win" election has no counting method field, and a position still saves', async ({ adminPage }) => {
+    const id = createElection(nm('Positions counting most votes'));
+    civiApi4('Election.update', { values: { voting_method: 'plurality' }, where: [['id', '=', id]] });
+    await adminPage.goto(civiAdminUrl('civicrm/elections/positions/create', { reset: 1, eid: id }));
+    await expect(adminPage.locator('#name')).toBeVisible();
+    await expect(adminPage.locator('#counting_method')).toHaveCount(0);
+    await adminPage.locator('#name').fill('Council');
+    await adminPage.locator('#sortorder').fill('1');
+    await adminPage.getByRole('button', { name: 'Submit' }).click();
+    await expect(adminPage.locator('crm-search-display-table tbody tr').first()).toContainText('Council');
+  });
+
+  test('an STV position elects and says so on the results page', async ({ adminPage, browser, baseURL }) => {
+    const { groupId, ids } = createMembers(['Alpha', 'Beta', 'Gamma', 'Voter1', 'Voter2', 'Voter3']);
+    const id = createElection(nm('Positions STV results'), { groupId });
+    const positionId = addPosition(id, 'Council', 1, 2);
+    civiApi4('ElectionPosition.update', { values: { counting_method: 'stv' }, where: [['id', '=', positionId]] });
+    const nominationIds: Record<string, number> = {};
+    for (const name of ['Alpha', 'Beta', 'Gamma']) {
+      nominationIds[name] = addNomination(positionId, ids[name], { eligible: true, accepted: true });
+    }
+    startElection(id);
+    civiApi4('Election.update', {
+      values: { advertise_candidates_date: day(-3), voting_start_date: day(-1), voting_end_date: day(5), result_date: day(6), nomination_end_date: day(-4) },
+      where: [['id', '=', id]],
+    });
+
+    const vote = (voter: string, order: string[]) => {
+      const votes = order.map((name, rank) => `['election_nomination_id' => ${nominationIds[name]}, 'rank' => ${rank + 1}]`).join(', ');
+      civiEval(`civicrm_api3('ElectionVote', 'addvotes', ['election_id' => ${id}, 'member_id' => ${ids[voter]}, 'votes' => [${votes}]]);`);
+    };
+    vote('Voter1', ['Alpha', 'Beta', 'Gamma']);
+    vote('Voter2', ['Alpha', 'Gamma', 'Beta']);
+    vote('Voter3', ['Beta', 'Alpha', 'Gamma']);
+
+    civiApi4('Election.update', { values: { voting_end_date: day(-1), result_date: day(-1) }, where: [['id', '=', id]] });
+    civiEval(`(new CRM_Elections_Helper_Results())->generateResult(${id}, 0);`);
+
+    await adminPage.goto(civiAdminUrl('civicrm/elections/view', { reset: 1, eid: id }));
+    await expect(adminPage.locator('.election-result-position', { hasText: 'Council' })).toContainText('Elected by single transferable vote (STV), a proportional count');
+
+    // The count record is a page of its own, linked from the results.
+    await expect(adminPage.locator('.election-count-record')).toHaveCount(0);
+    await adminPage.getByRole('link', { name: 'How the result for Council was reached' }).click();
+    const record = adminPage.locator('.election-count-record');
+    await expect(record).toContainText('Votes needed to win a seat (the quota): 2.');
+    await expect(record.getByRole('heading', { name: 'Step 1: First choices' })).toBeVisible();
+    await expectNoPhpOutput(adminPage);
+
+    // People on a personal link can read it; someone with neither a login nor a link cannot.
+    civiApi4('Election.update', { values: { allow_checksum_access: true }, where: [['id', '=', id]] });
+    const checksum = civiEval(`echo CRM_Contact_BAO_Contact_Utils::generateChecksum(${ids['Voter1']});`).trim();
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, baseURL });
+    const page = await visitor.newPage();
+    await page.goto(frontUrl('civicrm/elections/count', { reset: 1, eid: id, cid: ids['Voter1'], cs: checksum }));
+    await expect(page.locator('.election-count-record')).toContainText('Step 1: First choices');
+    await visitor.clearCookies();
+    await page.goto(frontUrl('civicrm/elections/count', { reset: 1, eid: id }));
+    await expect(page.locator('.election-count-record')).toHaveCount(0);
+    await visitor.close();
   });
 });
 

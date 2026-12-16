@@ -142,7 +142,7 @@ class CRM_Elections_Helper_Guard {
           // A question always has its Yes and No.
           CRM_Elections_BAO_ElectionPosition::saveOptions((int) $id);
         }
-        self::auditChange($op, 'position', $id, self::electionOf('position', $id, $object), ['name', 'quantity', 'sortorder', 'description', 'result_status', 'position_type', 'pass_threshold', 'quorum_percent', 'resolution_text', 'write_ins_per_seat'], $object);
+        self::auditChange($op, 'position', $id, self::electionOf('position', $id, $object), ['name', 'quantity', 'sortorder', 'description', 'result_status', 'position_type', 'pass_threshold', 'quorum_percent', 'resolution_text', 'write_ins_per_seat', 'counting_method'], $object);
         break;
 
       case 'ElectionNomination':

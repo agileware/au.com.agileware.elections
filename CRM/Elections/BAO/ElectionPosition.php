@@ -7,10 +7,20 @@ class CRM_Elections_BAO_ElectionPosition extends CRM_Elections_DAO_ElectionPosit
 
   const TYPE_REFERENDUM = 'referendum';
 
+  public static $COUNTING_IRV = 'irv';
+  public static $COUNTING_STV = 'stv';
+
+  public static function getCountingMethods() {
+    return [
+      self::$COUNTING_IRV => E::ts('Instant-runoff (IRV)'),
+      self::$COUNTING_STV => E::ts('Single transferable vote (STV)'),
+    ];
+  }
+
   /**
    * The fields that change what a position is. They are frozen once the election has started.
    */
-  const DEFINING_FIELDS = ['name', 'quantity', 'sortorder', 'description', 'election_id', 'write_ins_per_seat', 'position_type', 'pass_threshold', 'quorum_percent', 'resolution_text'];
+  const DEFINING_FIELDS = ['name', 'quantity', 'sortorder', 'description', 'election_id', 'write_ins_per_seat', 'position_type', 'pass_threshold', 'quorum_percent', 'resolution_text', 'counting_method'];
 
   /**
    * @return string[]
@@ -122,6 +132,9 @@ class CRM_Elections_BAO_ElectionPosition extends CRM_Elections_DAO_ElectionPosit
     if ($field === 'pass_threshold') {
       return ($value === NULL || $value === '') ? '50' : (string) (float) $value;
     }
+    if ($field === 'counting_method') {
+      return ($value === NULL || $value === '') ? self::$COUNTING_IRV : (string) $value;
+    }
     if ($field === 'quorum_percent') {
       return ($value === NULL || $value === '' || (float) $value == 0) ? '' : (string) (float) $value;
     }
@@ -177,6 +190,7 @@ class CRM_Elections_BAO_ElectionPosition extends CRM_Elections_DAO_ElectionPosit
       'quantity' => $source['quantity'] ?? 1,
       'write_ins_per_seat' => $source['write_ins_per_seat'] ?? 0,
       'position_type' => $source['position_type'] ?? self::TYPE_ELECTION,
+      'counting_method' => $source['counting_method'] ?? self::$COUNTING_IRV,
       'pass_threshold' => $source['pass_threshold'] ?? 50,
       'quorum_percent' => $source['quorum_percent'] ?? NULL,
       'resolution_text' => $source['resolution_text'] ?? NULL,
