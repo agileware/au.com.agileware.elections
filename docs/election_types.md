@@ -26,14 +26,29 @@ Both methods work with several seats for a position, with write-ins and with eve
 
 ## Counting method for a position
 
-Each position also has its own **Counting method** (set when you [add](admin_add_position.md) or edit it), which can override the election's voting method:
+In a ranked choice election each position also has a **Counting method**, set when you [add](admin_add_position.md) or edit it. Voters fill in the ballot the same way for both.
 
 | | **Instant-runoff (IRV)** (default) | **Single transferable vote (STV)** |
 |---|---|---|
-| How it is counted | As ranked choice above | A proportional count, the single transferable vote: https://en.wikipedia.org/wiki/Single_transferable_vote. A candidate is elected on reaching a quota of votes; surplus votes and the votes of excluded candidates pass to voters' next preferences |
-| Best when | A single seat, or several seats that need not be proportional | Several seats, where you want the result to reflect the spread of voters' preferences rather than one group sweeping every seat |
+| How it is counted | The candidate with the fewest votes drops out and those ballots move to the next choice, until one candidate has more than half | A candidate is elected on reaching a quota, and votes they did not need move to voters' next choices |
+| With several seats | The other seats go to the next highest, so the result is not proportional | Seats are shared in proportion to the votes, so different groups of voters are each represented |
+| Best when | There is one seat | There are several seats |
 
-See [Results](user_view_results.md) for the result messages STV can show.
+### How the STV count works
+
+1. The **quota** is the number of ballots divided by one more than the number of seats, rounded down, plus 1. With 100 ballots and 3 seats it is 26.
+2. Every ballot counts for its first choice. Anyone who reaches the quota is elected.
+3. The votes above the quota (the **surplus**) move on. All of the elected candidate's ballots go to their next choice at a reduced **transfer value**: the value each ballot had, multiplied by the surplus and divided by the candidate's votes. This is known as the Weighted Inclusive Gregory method. Surpluses are passed on in the order they arose, and the largest first when several arise at the same time.
+4. When there is no surplus to move, the candidate with the fewest votes is excluded and their ballots move to the next choice at the value they had.
+5. This repeats until every seat is filled, or only as many candidates remain as there are seats left.
+
+For example, the quota is 100 and A has 200 first choices, all with B next. A's surplus is 100 of 200 votes, so each ballot moves to B worth half a vote. If B also had 50 first choices of their own, B now has 150 votes and a surplus of 50. B's own ballots move on worth 1/3 of a vote, and the ballots from A worth 1/6.
+
+Transfer values are kept as exact fractions, and the votes each candidate receives in a transfer are rounded down to a whole number. A tie is settled by the votes at the most recent earlier round where the candidates differed, and otherwise by random draw.
+
+This is not the count used for the Australian Senate, which gives every ballot in a surplus the same transfer value, whatever it was worth on arrival. If your constitution requires the Senate rules, do not use this method.
+
+See [Results](user_view_results.md) for the result messages.
 
 ## Getting people onto the ballot
 

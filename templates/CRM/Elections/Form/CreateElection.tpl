@@ -155,7 +155,8 @@
             <td class="label label-select-col">{$form.voting_method.label}</td>
             <td>
                 {$form.voting_method.html}<br>
-                <span class="description">{ts}Ranked choice: voters give each candidate a rank. Most votes win: voters tick candidates. It cannot be changed once people have voted.{/ts}</span>
+                <span class="description">{ts}Ranked choice: voters give each candidate a rank. Most votes win: voters tick candidates. It cannot be changed once people have voted.{/ts}</span><br>
+                <span class="description">{ts}With ranked choice, each position is counted by instant-runoff or by single transferable vote (STV), which shares several seats in proportion to the votes. Choose this on each position.{/ts}</span>
             </td>
         </tr>
 
