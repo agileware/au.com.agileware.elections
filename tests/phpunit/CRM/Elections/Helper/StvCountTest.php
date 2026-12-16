@@ -28,7 +28,7 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
     $this->assertEquals([self::A, self::C], $result['elected']);
     $this->assertEquals([self::D], $result['excluded']);
     $this->assertEquals([self::B], $result['continuing']);
-    $this->assertFalse($result['tie_by_lot']);
+    $this->assertSame([], $result['tied']);
   }
 
   /**
@@ -50,7 +50,7 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
     $this->assertEquals(self::A, $result['elected'][0]);
     $this->assertEqualsCanonicalizing([self::A, self::C, self::D], $result['elected']);
     $this->assertEquals([self::E, self::B], $result['excluded']);
-    $this->assertFalse($result['tie_by_lot'], 'Ordering tied winners is not a decisive draw.');
+    $this->assertSame([], $result['draws'], 'Ordering tied winners needs no draw.');
   }
 
   /**
@@ -108,9 +108,10 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
   }
 
   /**
-   * A tie that no earlier count separates is broken by random draw.
+   * A tie over who to exclude that no earlier count separates is drawn by lot,
+   * and the draw is recorded.
    */
-  public function testUnresolvableTieIsDrawn() {
+  public function testExclusionTieIsDrawnAndRecorded() {
     $ballots = array_merge(
       $this->ballots(1, [self::A]),
       $this->ballots(1, [self::B]),
@@ -119,9 +120,29 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
     $result = $this->runCount(1, [self::A, self::B, self::C], $ballots);
 
     $this->assertEquals([self::C], $result['elected']);
-    $this->assertCount(1, $result['excluded']);
-    $this->assertContains($result['excluded'][0], [self::A, self::B]);
-    $this->assertTrue($result['tie_by_lot']);
+    $this->assertSame([], $result['tied']);
+    $draws = $result['draws'];
+    $this->assertCount(1, $draws);
+    $this->assertSame('exclude', $draws[0]['purpose']);
+    $this->assertEquals([self::A, self::B], $draws[0]['between']);
+    $this->assertEquals($result['excluded'], [$draws[0]['chosen']]);
+  }
+
+  /**
+   * A tie for the last seat is left tied: no draw chooses who is elected.
+   */
+  public function testTieForTheLastSeatIsNotBroken() {
+    $ballots = array_merge(
+      $this->ballots(5, [self::A]),
+      $this->ballots(2, [self::B]),
+      $this->ballots(2, [self::C])
+    );
+    $result = $this->runCount(2, [self::A, self::B, self::C], $ballots);
+
+    $this->assertEquals([self::A], $result['elected']);
+    $this->assertEquals([self::B, self::C], $result['tied']);
+    $this->assertSame([], $result['excluded']);
+    $this->assertSame([], $result['draws']);
   }
 
   /**
@@ -162,7 +183,7 @@ class CRM_Elections_Helper_StvCountTest extends TestCase {
 
     $this->assertEquals(6, $result['quota']);
     $this->assertEquals([self::A, self::B, self::C, self::D], $result['elected']);
-    $this->assertFalse($result['tie_by_lot']);
+    $this->assertSame([], $result['tied']);
   }
 
   /**

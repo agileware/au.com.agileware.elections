@@ -13,7 +13,7 @@ class CRM_Elections_BAO_Election extends CRM_Elections_DAO_Election {
   public static $RESULTS_FAILED = 'failed';
   public static $RESULTS_NO_QUORUM = 'noquorum';
   public static $RESULTS_STV = 'stv';
-  public static $RESULTS_STV_LOT = 'stvlot';
+  public static $RESULTS_STV_TIE = 'stvtie';
 
   public static function getResultStatues() {
     return [
@@ -27,7 +27,7 @@ class CRM_Elections_BAO_Election extends CRM_Elections_DAO_Election {
       'results_failed' => self::$RESULTS_FAILED,
       'results_no_quorum' => self::$RESULTS_NO_QUORUM,
       'results_stv' => self::$RESULTS_STV,
-      'results_stv_lot' => self::$RESULTS_STV_LOT,
+      'results_stv_tie' => self::$RESULTS_STV_TIE,
     ];
   }
 

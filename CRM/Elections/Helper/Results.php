@@ -335,15 +335,25 @@ class CRM_Elections_Helper_Results {
     $count = new CRM_Elections_Helper_StvCount($seats, array_keys($nominations), $ballots);
     $result = $count->run();
 
-    // Winners first, then candidates still in the count, then excluded candidates, last excluded first.
+    // Winners first, then candidates tied for the remaining seats (who share a rank), then candidates still in the
+    // count, then excluded candidates, last excluded first.
     $candidateRanks = [];
     $rank = 1;
-    foreach (array_merge($result['elected'], $result['continuing'], array_reverse($result['excluded'])) as $nominationId) {
+    foreach ($result['elected'] as $nominationId) {
+      $candidateRanks[$nominationId] = $rank++;
+    }
+    if ($result['tied']) {
+      foreach ($result['tied'] as $nominationId) {
+        $candidateRanks[$nominationId] = $rank;
+      }
+      $rank++;
+    }
+    foreach (array_merge($result['continuing'], array_reverse($result['excluded'])) as $nominationId) {
       $candidateRanks[$nominationId] = $rank++;
     }
 
     return [
-      'status' => $result['tie_by_lot'] ? CRM_Elections_BAO_Election::$RESULTS_STV_LOT : CRM_Elections_BAO_Election::$RESULTS_STV,
+      'status' => $result['tied'] ? CRM_Elections_BAO_Election::$RESULTS_STV_TIE : CRM_Elections_BAO_Election::$RESULTS_STV,
       'candidateranks' => $candidateRanks,
     ];
   }

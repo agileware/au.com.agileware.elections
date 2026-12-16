@@ -9,6 +9,10 @@
  * exact fractions, worked with bcmath because their numerators and
  * denominators outgrow PHP's integers after a few transfers. The votes
  * credited to a candidate by each transfer are rounded down to a whole number.
+ *
+ * Candidates with equal votes are separated by the most recent count at which
+ * they differed. Where none does, the last seat is left tied, and any other
+ * choice (who to exclude, which equal surplus moves first) is drawn by lot.
  */
 class CRM_Elections_Helper_StvCount {
 
@@ -27,7 +31,8 @@ class CRM_Elections_Helper_StvCount {
    * Elected candidates whose surplus has not moved yet, grouped by the count that elected them, oldest first.
    */
   private $pendingSurpluses = [];
-  private $tieByLot = FALSE;
+  private $draws = [];
+  private $tied = [];
 
   /**
    * @param int $seats
@@ -52,9 +57,9 @@ class CRM_Elections_Helper_StvCount {
    * Run the count.
    *
    * @return array
-   *   'elected' and 'continuing' candidate IDs in order, 'excluded' candidate
-   *   IDs in order of exclusion, the 'quota', and 'tie_by_lot' which is TRUE
-   *   if a tie deciding the result had to be broken by random draw.
+   *   'elected' candidate IDs in order, 'tied' candidate IDs left level for the
+   *   remaining seats, 'continuing' and 'excluded' candidate IDs, the 'quota'
+   *   and any 'draws' made.
    */
   public function run() {
     $this->quota = intdiv(count($this->ballots), $this->seats + 1) + 1;
@@ -72,9 +77,7 @@ class CRM_Elections_Helper_StvCount {
       $vacancies = $this->seats - count($this->elected);
 
       if (count($continuing) <= $vacancies) {
-        foreach ($this->orderByVotes($continuing) as $candidateId) {
-          $this->elect($candidateId);
-        }
+        $this->electRemaining($this->orderByVotes($continuing));
         break;
       }
 
@@ -83,21 +86,41 @@ class CRM_Elections_Helper_StvCount {
         continue;
       }
 
-      if (count($continuing) == 2 && $vacancies == 1) {
-        $this->elect($this->breakTie($this->withMostVotes($continuing), FALSE, TRUE));
-        break;
+      // One candidate too many: whoever is lowest decides the last seat.
+      if (count($continuing) == $vacancies + 1) {
+        $lowest = $this->countBack($this->withFewestVotes($continuing), TRUE);
+        if (count($lowest) > 1) {
+          // Nothing separates them, and a draw does not choose who is elected.
+          $this->tied = $lowest;
+          $this->electRemaining($this->orderByVotes(array_values(array_diff($continuing, $lowest))));
+          break;
+        }
+        if ($vacancies == 1) {
+          $this->electRemaining(array_values(array_diff($continuing, $lowest)));
+          break;
+        }
       }
 
-      $this->exclude($this->breakTie($this->withFewestVotes($continuing), TRUE, TRUE));
+      $this->exclude($this->choose($this->withFewestVotes($continuing), TRUE, 'exclude'));
     }
 
     return [
       'elected' => $this->elected,
-      'continuing' => $this->orderByVotes($this->getContinuing()),
+      'tied' => $this->tied,
+      'continuing' => $this->orderByVotes(array_values(array_diff($this->getContinuing(), $this->tied))),
       'excluded' => $this->excluded,
       'quota' => $this->quota,
-      'tie_by_lot' => $this->tieByLot,
+      'draws' => $this->draws,
     ];
+  }
+
+  /**
+   * Fill seats with candidates who are elected without reaching the quota.
+   */
+  private function electRemaining($candidateIds) {
+    foreach ($candidateIds as $candidateId) {
+      $this->elect($candidateId);
+    }
   }
 
   private function normaliseBallot($ballot) {
@@ -140,6 +163,7 @@ class CRM_Elections_Helper_StvCount {
     $this->parcels[$candidateId] = [];
     $this->votes[$candidateId] = $this->quota;
 
+    // A candidate elected on exactly a quota has nothing to pass on.
     if ($surplus > 0) {
       $reduced = [];
       foreach ($parcels as $parcel) {
@@ -149,9 +173,8 @@ class CRM_Elections_Helper_StvCount {
         ];
       }
       $this->transfer($reduced);
+      $this->endCount();
     }
-
-    $this->endCount();
   }
 
   /**
@@ -234,7 +257,7 @@ class CRM_Elections_Helper_StvCount {
       return $this->votes[$candidateId] >= $this->quota;
     });
     $electedNow = [];
-    foreach ($this->orderByVotes($reachedQuota) as $candidateId) {
+    foreach ($this->orderByVotes(array_values($reachedQuota)) as $candidateId) {
       if (count($this->elected) < $this->seats) {
         $this->elect($candidateId);
         $electedNow[] = $candidateId;
@@ -255,7 +278,7 @@ class CRM_Elections_Helper_StvCount {
    * largest goes first.
    */
   private function takeNextSurplus() {
-    $candidateId = $this->breakTie($this->withMostVotes($this->pendingSurpluses[0]), FALSE, FALSE);
+    $candidateId = $this->choose($this->withMostVotes($this->pendingSurpluses[0]), FALSE, 'surplus');
     $this->pendingSurpluses[0] = array_values(array_diff($this->pendingSurpluses[0], [$candidateId]));
     if (empty($this->pendingSurpluses[0])) {
       array_shift($this->pendingSurpluses);
@@ -284,13 +307,13 @@ class CRM_Elections_Helper_StvCount {
   }
 
   /**
-   * Order candidates by votes, breaking ties as for any other decision. The
-   * order does not change who is elected, so a random draw is not reported.
+   * Order candidates by votes. Those that nothing separates keep the order they
+   * were given in: the order decides nothing, so no lot is drawn.
    */
   private function orderByVotes($candidateIds) {
     $ordered = [];
     while (!empty($candidateIds)) {
-      $candidateId = $this->breakTie($this->withMostVotes($candidateIds), FALSE, FALSE);
+      $candidateId = $this->countBack($this->withMostVotes($candidateIds), FALSE)[0];
       $ordered[] = $candidateId;
       $candidateIds = array_values(array_diff($candidateIds, [$candidateId]));
     }
@@ -298,29 +321,41 @@ class CRM_Elections_Helper_StvCount {
   }
 
   /**
-   * Choose between tied candidates using the most recent count at which their
-   * votes differed, falling back to a random draw.
+   * Narrow down candidates with equal votes using the most recent count at
+   * which their votes differed.
    *
    * @param array $candidateIds
    * @param bool $fewest
-   *   TRUE to choose the candidate with the fewest votes, FALSE for the most.
-   * @param bool $isDecisive
-   *   TRUE if the choice can change who is elected.
+   *   TRUE to keep those with the fewest votes, FALSE for the most.
+   *
+   * @return array
+   *   One candidate ID, or several that no count separates.
    */
-  private function breakTie($candidateIds, $fewest, $isDecisive) {
+  private function countBack($candidateIds, $fewest) {
     for ($count = count($this->history) - 1; $count >= 0 && count($candidateIds) > 1; $count--) {
       $votes = array_intersect_key($this->history[$count], array_flip($candidateIds));
       $target = $fewest ? min($votes) : max($votes);
       $candidateIds = array_keys($votes, $target);
     }
+    return array_values($candidateIds);
+  }
 
-    if (count($candidateIds) > 1) {
-      if ($isDecisive) {
-        $this->tieByLot = TRUE;
-      }
-      return $candidateIds[random_int(0, count($candidateIds) - 1)];
+  /**
+   * Choose one of several candidates, drawing lots if no count separates them.
+   *
+   * @param array $candidateIds
+   * @param bool $fewest
+   * @param string $purpose
+   *   'exclude' or 'surplus', recorded with a draw.
+   */
+  private function choose($candidateIds, $fewest, $purpose) {
+    $candidateIds = $this->countBack($candidateIds, $fewest);
+    if (count($candidateIds) == 1) {
+      return $candidateIds[0];
     }
-    return reset($candidateIds);
+    $chosen = $candidateIds[random_int(0, count($candidateIds) - 1)];
+    $this->draws[] = ['purpose' => $purpose, 'between' => $candidateIds, 'chosen' => $chosen];
+    return $chosen;
   }
 
   private function multiply($a, $b) {

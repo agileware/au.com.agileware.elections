@@ -22,8 +22,8 @@
     <p>{ts}Elected by single transferable vote (STV), a proportional count.{/ts}</p>
 {/if}
 
-{if $position.result_status == $resultStatuses.results_stv_lot}
-    <p>{ts}Elected by single transferable vote (STV), a proportional count. A tie was broken by random draw.{/ts}</p>
+{if $position.result_status == $resultStatuses.results_stv_tie}
+    <p>{ts}Counted by single transferable vote (STV). The last seats were tied, so the tied candidates are listed and none of them is chosen over the others.{/ts}</p>
 {/if}
 
 {if $position.result_status == $resultStatuses.results_equal_seats}
