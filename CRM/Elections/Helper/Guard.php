@@ -13,7 +13,7 @@ class CRM_Elections_Helper_Guard {
   /**
    * Election settings that cannot change once ballots have been cast.
    */
-  const LOCKED_ONCE_VOTED = ['allowed_groups', 'nomination_groups', 'candidate_groups', 'anonymize_votes', 'allow_revote', 'required_nominations', 'voting_method'];
+  const LOCKED_ONCE_VOTED = ['allowed_groups', 'nomination_groups', 'candidate_groups', 'anonymize_votes', 'allow_revote', 'required_nominations', 'voting_method', 'limit_one_position_per_person'];
 
   /**
    * Election settings that also cannot change once the results are generated. (Dates before that can
@@ -31,6 +31,7 @@ class CRM_Elections_Helper_Guard {
     'allow_checksum_access', 'required_nominations', 'has_results_generated', 'show_photos',
     'show_statements', 'show_nominators', 'name_format', 'voting_method', 'send_emails', 'allow_online_nominations', 'nomination_message_template_id',
     'results_header_text', 'results_footer_text', 'results_logo_file_id', 'results_logo_alt', 'celebration_enabled', 'celebration_effect', 'celebration_days',
+    'limit_one_position_per_person',
   ];
 
   const DATE_FIELDS = [
@@ -320,6 +321,7 @@ class CRM_Elections_Helper_Guard {
       'allow_revote' => E::ts('Allowing people to change their vote'),
       'required_nominations' => E::ts('The number of required nominations'),
       'voting_method' => E::ts('The voting method'),
+      'limit_one_position_per_person' => E::ts('Limiting each person to one position'),
       'voting_start_date' => E::ts('When voting opens'),
       'voting_end_date' => E::ts('When voting closes'),
       'has_results_generated' => E::ts('The results'),
@@ -330,6 +332,9 @@ class CRM_Elections_Helper_Guard {
   private static function normalise($field, $value) {
     if ($field === 'voting_method') {
       return CRM_Elections_VotingMethod::normalise($value);
+    }
+    if ($field === 'limit_one_position_per_person') {
+      return $value ? '1' : '0';
     }
     if ($value === NULL || $value === '') {
       return '';

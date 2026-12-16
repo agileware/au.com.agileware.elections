@@ -321,6 +321,23 @@ class CRM_Elections_AdminRulesTest extends api_v3_ElectionBaseTestCase {
     $this->assertEquals(1, CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $copy['id'], 'limit_one_position_per_person'));
   }
 
+  public function testTheOnePositionLimitIsLockedOnceVotedAndAudited() {
+    $update = fn($electionId, $value) => \Civi\Api4\Election::update(FALSE)->addWhere('id', '=', $electionId)->addValue('limit_one_position_per_person', $value)->execute();
+    $election = $this->inactiveElection();
+    $update($election['id'], TRUE);
+    $this->assertStringContainsString('limit_one_position_per_person', (string) CRM_Core_DAO::singleValueQuery('SELECT details FROM civicrm_election_audit WHERE election_id = %1 ORDER BY id DESC LIMIT 1', [1 => [$election['id'], 'Integer']]));
+
+    $fixture = CRM_Elections_Test_CouncilFixture::create()->playUntil(CRM_Elections_Test_CouncilFixture::STAGE_VOTING);
+    try {
+      $update($fixture->electionId, TRUE);
+      $this->fail('Changing the limit once people have voted must be refused');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertStringContainsString('cannot be changed once people have voted', $e->getMessage());
+    }
+    $this->assertEquals(0, CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $fixture->electionId, 'limit_one_position_per_person'));
+  }
+
   // ---------------------------------------------------------------- overview
 
   public function testTheStageFollowsTheElectionThroughItsDates() {
