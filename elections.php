@@ -129,10 +129,21 @@ function elections_civicrm_pre($op, $objectName, $id, &$params) {
     CRM_Elections_BAO_ElectionNomination::assertCanChange($id, (array) $params);
   }
 
-  if ($objectName === 'Election' && $op === 'edit' && $id && !empty($params['is_visible'])) {
+  if ($objectName === 'Election' && $op === 'edit' && $id) {
     $isVisibleNow = CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $id, 'is_visible');
-    if (!$isVisibleNow) {
-      CRM_Elections_BAO_Election::assertCanActivate($id);
+    $limit = isset($params['limit_one_position_per_person']) ? (bool) $params['limit_one_position_per_person'] : NULL;
+    if (!$isVisibleNow && !empty($params['is_visible'])) {
+      CRM_Elections_BAO_Election::assertCanActivate($id, $limit);
+    }
+    elseif ($isVisibleNow && $limit && !CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $id, 'limit_one_position_per_person')) {
+      CRM_Elections_BAO_Election::assertDistinctPositionOrder($id);
+    }
+  }
+  // A position added to an election that is already active is checked here, as activation has passed.
+  if ($objectName === 'ElectionPosition' && $op === 'create' && !empty($params['election_id']) && isset($params['sortorder']) && $params['sortorder'] !== '') {
+    $election = CRM_Core_DAO::executeQuery('SELECT is_visible, limit_one_position_per_person FROM civicrm_election WHERE id = %1', [1 => [(int) $params['election_id'], 'Integer']]);
+    if ($election->fetch() && $election->is_visible && $election->limit_one_position_per_person) {
+      CRM_Elections_BAO_Election::assertDistinctPositionOrder($params['election_id'], $params['sortorder']);
     }
   }
 }

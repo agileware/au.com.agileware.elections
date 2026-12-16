@@ -338,6 +338,38 @@ class CRM_Elections_AdminRulesTest extends api_v3_ElectionBaseTestCase {
     $this->assertEquals(0, CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $fixture->electionId, 'limit_one_position_per_person'));
   }
 
+  public function testPositionsSharingAnOrderStopActivationWhenPeopleAreLimitedToOne() {
+    $election = $this->inactiveElection();
+    foreach (['Chair', 'Secretary'] as $name) {
+      civicrm_api3('ElectionPosition', 'create', ['election_id' => $election['id'], 'name' => $name, 'quantity' => 1, 'sortorder' => 1]);
+    }
+    $set = fn(array $values) => \Civi\Api4\Election::update(FALSE)->addWhere('id', '=', $election['id'])->setValues($values)->execute();
+    $refused = function (callable $change) {
+      try {
+        $change();
+        $this->fail('Two positions with the same order must be refused');
+      }
+      catch (CRM_Core_Exception $e) {
+        $this->assertStringContainsString('give every position its own order', $e->getMessage());
+      }
+    };
+
+    // Without the limit the order only decides how they are listed.
+    $set(['is_visible' => TRUE]);
+    // It cannot then be turned on.
+    $refused(fn() => $set(['limit_one_position_per_person' => TRUE]));
+
+    $set(['is_visible' => FALSE]);
+    $set(['limit_one_position_per_person' => TRUE]);
+    $refused(fn() => $set(['is_visible' => TRUE]));
+
+    $secretary = civicrm_api3('ElectionPosition', 'getsingle', ['election_id' => $election['id'], 'name' => 'Secretary']);
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_election_position SET sortorder = 2 WHERE id = %1', [1 => [$secretary['id'], 'Integer']]);
+    $set(['is_visible' => TRUE]);
+    $refused(fn() => civicrm_api3('ElectionPosition', 'create', ['election_id' => $election['id'], 'name' => 'Treasurer', 'quantity' => 1, 'sortorder' => 2]));
+    civicrm_api3('ElectionPosition', 'create', ['election_id' => $election['id'], 'name' => 'Treasurer', 'quantity' => 1, 'sortorder' => 3]);
+  }
+
   // ---------------------------------------------------------------- overview
 
   public function testTheStageFollowsTheElectionThroughItsDates() {

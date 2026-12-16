@@ -213,13 +213,41 @@ class CRM_Elections_BAO_Election extends CRM_Elections_DAO_Election {
    * SearchKit - so the rule cannot be bypassed.
    *
    * @param int $electionId
+   * @param bool|null $limitOnePosition
+   *   The one position limit being saved with the activation, or NULL to use the election's own.
    *
    * @throws CRM_Core_Exception
    */
-  public static function assertCanActivate($electionId) {
+  public static function assertCanActivate($electionId, $limitOnePosition = NULL) {
     $positions = (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_election_position WHERE election_id = %1', [1 => [$electionId, 'Positive']]);
     if ($positions < 1) {
       throw new CRM_Elections_Exception(E::ts('Add at least one position before activating the election.'));
+    }
+    if ($limitOnePosition ?? CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $electionId, 'limit_one_position_per_person')) {
+      self::assertDistinctPositionOrder($electionId);
+    }
+  }
+
+  /**
+   * With the one position limit, the order of the positions decides who is excluded from each count, so no two
+   * positions may have the same order.
+   *
+   * @param int $electionId
+   * @param int|null $newOrder
+   *   The order of a position that is about to be added.
+   *
+   * @throws CRM_Core_Exception
+   */
+  public static function assertDistinctPositionOrder($electionId, $newOrder = NULL) {
+    $dao = CRM_Core_DAO::executeQuery('SELECT sortorder FROM civicrm_election_position WHERE election_id = %1', [1 => [(int) $electionId, 'Integer']]);
+    $orders = $newOrder === NULL ? [] : [(int) $newOrder];
+    while ($dao->fetch()) {
+      $orders[] = (int) $dao->sortorder;
+    }
+    $shared = array_keys(array_filter(array_count_values($orders), fn($count) => $count > 1));
+    if ($shared) {
+      sort($shared);
+      throw new CRM_Elections_Exception(E::ts('More than one position has the order on the ballot %1. When each person is limited to one position, give every position its own order.', [1 => implode(', ', $shared)]));
     }
   }
 
