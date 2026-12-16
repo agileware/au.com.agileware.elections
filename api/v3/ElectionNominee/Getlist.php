@@ -79,6 +79,8 @@ function civicrm_api3_election_nominee_Getlist($params) {
   $apiParams = [
     'params'   => [
       'group'    => ['IN' => $allowedGroupIds],
+      'is_deceased' => 0,
+      'is_deleted' => 0,
     ],
   ];
   if (isset($params['id'])) {
