@@ -61,7 +61,10 @@ class CRM_Elections_Helper_Eligibility {
   }
 
   /**
-   * Is the contact a member of any of the given groups, directly or through a smart group?
+   * Is the contact in any of the given groups, directly or through a smart group?
+   *
+   * A contact who has been deleted (is in the trash) or is marked deceased is in none of them, even while
+   * they are still listed in a group, so they cannot vote, nominate or stand.
    *
    * @param int|null $contactId
    * @param string|array|null $groupIds
@@ -78,6 +81,11 @@ class CRM_Elections_Helper_Eligibility {
     }
     $groupIds = array_filter(array_map('trim', $groupIds), 'strlen');
     if (empty($groupIds)) {
+      return FALSE;
+    }
+
+    $isAble = CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_contact WHERE id = %1 AND is_deleted = 0 AND is_deceased = 0', [1 => [(int) $contactId, 'Integer']]);
+    if (!$isAble) {
       return FALSE;
     }
 
@@ -119,6 +127,7 @@ class CRM_Elections_Helper_Eligibility {
     return \Civi\Api4\Contact::get(FALSE)
       ->selectRowCount()
       ->addWhere('is_deleted', '=', FALSE)
+      ->addWhere('is_deceased', '=', FALSE)
       ->addWhere('groups', 'IN', $groupIds)
       ->execute()
       ->count();

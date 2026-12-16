@@ -41,6 +41,8 @@ Both methods work with several seats for a position, with write-ins and with eve
 | **Candidate groups** (optional) | A different set of people may stand. Empty means the voting groups |
 | **Allow people to take part without logging in** | People act through a personal link in an email, without a website login. See [Participating without logging in](setup.md#participating-without-logging-in) |
 
+A person whose contact record is deleted (in the trash) or marked deceased cannot vote, nominate or stand, even if they are still listed in one of these groups.
+
 Typical combinations: a *club* election where everyone in the group can vote, nominate and stand (just *Voting groups*); a *board* election where everyone in the group votes but only people in the *Candidate groups* can stand; an election where only a *Committee* group may nominate.
 
 ## Other options

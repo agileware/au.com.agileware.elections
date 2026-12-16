@@ -143,10 +143,6 @@ class CRM_Elections_Helper_WriteIn {
    * @return bool
    */
   public static function canBeWrittenIn($election, $contactId) {
-    $contact = CRM_Core_DAO::executeQuery('SELECT is_deleted, is_deceased FROM civicrm_contact WHERE id = %1', [1 => [$contactId, 'Integer']]);
-    if (!$contact->fetch() || $contact->is_deleted || $contact->is_deceased) {
-      return FALSE;
-    }
     return CRM_Elections_Helper_Eligibility::canBeNominated($election->id, $contactId);
   }
 
