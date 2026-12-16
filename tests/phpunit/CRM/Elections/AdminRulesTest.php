@@ -314,6 +314,13 @@ class CRM_Elections_AdminRulesTest extends api_v3_ElectionBaseTestCase {
     $this->assertSame(0, civicrm_api3('ElectionNomination', 'getcount', ['election_position_id' => ['IN' => array_keys($positions)]]));
   }
 
+  public function testDuplicateKeepsTheOnePositionLimit() {
+    $election = $this->inactiveElection();
+    \Civi\Api4\Election::update(FALSE)->addWhere('id', '=', $election['id'])->addValue('limit_one_position_per_person', TRUE)->execute();
+    $copy = CRM_Elections_BAO_Election::duplicate($election['id']);
+    $this->assertEquals(1, CRM_Core_DAO::getFieldValue('CRM_Elections_DAO_Election', $copy['id'], 'limit_one_position_per_person'));
+  }
+
   // ---------------------------------------------------------------- overview
 
   public function testTheStageFollowsTheElectionThroughItsDates() {
