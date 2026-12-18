@@ -28,7 +28,7 @@ class CRM_Elections_WriteInTest extends api_v3_ElectionBaseTestCase {
   private function voting($perSeat = 2) {
     $fixture = Council::create(['allow_revote' => 1])->playUntil(Council::STAGE_ADVERTISE);
     CRM_Core_DAO::executeQuery('UPDATE civicrm_election_position SET write_ins_per_seat = %2 WHERE id = %1', [1 => [$fixture->positions['President'], 'Integer'], 2 => [$perSeat, 'Integer']]);
-    civicrm_api3('Email', 'create', ['contact_id' => $fixture->id('N09'), 'email' => 'n09.writein@example.org', 'is_primary' => 1, 'location_type_id' => 1]);
+    civicrm_api3('Email', 'create', ['contact_id' => $fixture->id('N09'), 'email' => 'n09.writein@example.org', 'is_primary' => 1, 'location_type_id' => CRM_Core_BAO_LocationType::getDefault()->id]);
     $fixture->moveToStage(Council::STAGE_VOTING);
     return $fixture;
   }
