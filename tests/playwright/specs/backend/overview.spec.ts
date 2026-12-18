@@ -52,8 +52,9 @@ test.describe('Election overview', () => {
     const crumbs = adminPage.locator('.crm-container .breadcrumb');
     await expect(crumbs.getByRole('link', { name: 'Manage Elections' })).toBeVisible();
     await expect(crumbs.locator('[aria-current="page"]')).toHaveText(name);
-    // The heading is CiviCRM's on WordPress and Joomla, and the theme's page title (an h1 in the main area) on Drupal.
-    await expect(adminPage.locator('.crm-title .title, h2.title, main h1').first()).toContainText(name);
+    // The heading is CiviCRM's on WordPress and Joomla, and the theme's page title on Drupal: an h1 in the main area up
+    // to Drupal 11.4, in the page header (banner) from 11.5.
+    await expect(adminPage.locator('.crm-title .title, h2.title, main h1, header h1').filter({ hasText: name }).first()).toBeVisible();
     // The row: Back, Back to Manage Elections, Edit Election first of the actions, then the rest in order.
     const labels = (await adminPage.locator('.election-action-bar > .button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
     expect(labels).toEqual(['Back', 'Back to Manage Elections', 'Edit Election', 'Positions', 'Candidates', 'Results Page', 'Audit Log', 'View as a Voter', 'Activate']);

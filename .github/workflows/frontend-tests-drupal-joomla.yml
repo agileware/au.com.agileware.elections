@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       CIVICRM_VERSION:
-        description: 'CiviCRM version for the sites (6.19, 6.19.5 or latest)'
+        description: 'CiviCRM version for the sites (6.21, 6.21.2 or latest)'
         required: false
-        default: '6.19'
+        default: '6.21.2'
   schedule:
     - cron: '0 18 * * 1'
 
@@ -22,7 +22,7 @@ jobs:
       CMS: drupal
       EXTENSION_NAME: au.com.agileware.elections
       SITE_SCRIPT: developer/ddev-kit/create-site.sh
-      CIVICRM_VERSION: ${{ inputs.CIVICRM_VERSION || '6.19' }}
+      CIVICRM_VERSION: ${{ inputs.CIVICRM_VERSION || '6.21.2' }}
       ACCOUNTS_COMMAND: 'cd /var/www/html && bash "$EXTENSION_DIR/tests/playwright/fixtures/setup-accounts-drupal.sh"'
 
   joomla:
@@ -31,6 +31,6 @@ jobs:
       CMS: joomla
       EXTENSION_NAME: au.com.agileware.elections
       SITE_SCRIPT: developer/ddev-kit/create-site.sh
-      CIVICRM_VERSION: ${{ inputs.CIVICRM_VERSION || '6.19' }}
+      CIVICRM_VERSION: ${{ inputs.CIVICRM_VERSION || '6.21.2' }}
       ACCOUNTS_COMMAND: 'cd /var/www/html && bash "$EXTENSION_DIR/tests/playwright/fixtures/setup-accounts-joomla.sh"'
       TEST_ENV: 'CIVI_CV=jcv'
